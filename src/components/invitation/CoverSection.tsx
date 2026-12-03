@@ -1,0 +1,169 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { ensureScrollTrigger } from "@/lib/gsap-scroll";
+
+interface CoverSectionProps {
+  guestName: string | null;
+  tokenInvalid?: boolean;
+}
+
+export function CoverSection({
+  guestName,
+  tokenInvalid = false,
+}: CoverSectionProps) {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const curtainRef = useRef<HTMLDivElement | null>(null);
+  const displayName = guestName ?? "Invited Guest";
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    const curtain = curtainRef.current;
+    if (!section || !curtain) return;
+
+    const { gsap } = ensureScrollTrigger();
+
+    const ctx = gsap.context(() => {
+      const mm = gsap.matchMedia();
+
+      mm.add("(prefers-reduced-motion: reduce)", () => {
+        gsap.set(curtain, { yPercent: 100 });
+        gsap.timeline({
+          scrollTrigger: {
+            trigger: section,
+            start: "top top",
+            end: "+=90%",
+            pin: true,
+            pinSpacing: true,
+            anticipatePin: 1,
+            onUpdate: (self) => {
+              gsap.set(curtain, { yPercent: self.progress >= 0.5 ? 0 : 100 });
+            },
+          },
+        });
+      });
+
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.set(curtain, { yPercent: 100 });
+
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: section,
+            start: "top top",
+            end: "+=115%",
+            pin: true,
+            pinSpacing: true,
+            scrub: 0.35,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+          },
+        });
+
+        // Hold photo slightly -> bottom-to-top curtain reveal -> brief date hold
+        tl.to(curtain, { yPercent: 100, duration: 0.14, ease: "none" })
+          .to(curtain, { yPercent: 0, duration: 0.7, ease: "none" })
+          .to(curtain, { yPercent: 0, duration: 0.16, ease: "none" });
+      });
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
+
+  return (
+    <section
+      id="cover"
+      ref={sectionRef}
+      className="bg-parchment-paper relative flex h-[100svh] w-full items-center justify-center overflow-hidden text-[#273e14]"
+      style={{
+        paddingTop: "env(safe-area-inset-top)",
+        paddingBottom: "env(safe-area-inset-bottom)",
+      }}
+    >
+      {/* Exact 9:16 coordinate frame matching COVER.png (1080x1920) */}
+      <div
+        className="relative aspect-[9/16] max-h-full w-full"
+        style={{
+          WebkitMaskImage:
+            "linear-gradient(to bottom, transparent 0%, black 2.5%, black 97.5%, transparent 100%)",
+          maskImage:
+            "linear-gradient(to bottom, transparent 0%, black 2.5%, black 97.5%, transparent 100%)",
+        }}
+      >
+        {/* Oval Window Region behind COVER.png transparent cutout */}
+        <div
+          aria-label="Foto pasangan Nisa dan Reyfaldi menuju tanggal 17 01 27"
+          className="absolute overflow-hidden"
+          style={{
+            left: "13.5%",
+            right: "13.5%",
+            top: "17%",
+            bottom: "25%",
+          }}
+        >
+          {/* Base Layer: Couple Portrait (COVER/FOTO 1.png) */}
+          <img
+            src="/images/cover-couple.jpg"
+            alt="Nisa dan Reyfaldi"
+            className="h-full w-full object-cover object-center"
+          />
+
+          {/* Curtain Layer: Rises bottom-to-top via GSAP ScrollTrigger */}
+          <div
+            ref={curtainRef}
+            className="absolute inset-0 flex h-full w-full flex-col items-center justify-center overflow-hidden text-[#e8e0cf] will-change-transform"
+          >
+            <img
+              src="/images/cover-date-bg.jpg"
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            <div className="relative z-10 flex flex-col items-center justify-center gap-2.5 select-none">
+              <span className="font-serif text-[clamp(42px,11.5vw,58px)] font-bold leading-none tracking-[0.06em]">
+                17
+              </span>
+              <span className="font-serif text-[clamp(42px,11.5vw,58px)] font-bold leading-none tracking-[0.06em]">
+                01
+              </span>
+              <span className="font-serif text-[clamp(42px,11.5vw,58px)] font-bold leading-none tracking-[0.06em]">
+                27
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Foreground Die-Cut Paper Frame (COVER/COVER.png) */}
+        <img
+          src="/images/cover-frame.png"
+          alt="You're Invited to Our Wedding — Nisa & Reyfaldi"
+          className="pointer-events-none relative z-10 h-full w-full select-none object-fill"
+        />
+
+        {/* Dynamic Guest Name placed directly onto the printed "Dear," underline */}
+        <div
+          className="pointer-events-none absolute z-20 flex items-end justify-center px-1"
+          style={{
+            left: "40.2%",
+            width: "30.8%",
+            bottom: "91.2%",
+          }}
+        >
+          <span className="w-full truncate text-center font-serif text-[clamp(12px,3.5vw,16px)] leading-none text-[#1b2d0d]">
+            {displayName}
+          </span>
+        </div>
+
+        {tokenInvalid && (
+          <div
+            className="pointer-events-none absolute inset-x-0 z-20 flex justify-center"
+            style={{ top: "10.2%" }}
+          >
+            <span className="rounded-full bg-[#273e14]/10 px-2.5 py-0.5 text-[10px] text-[#273e14]">
+              Link undangan tidak dikenali — mode baca publik aktif
+            </span>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,241 @@
+"use client";
+
+import { useState } from "react";
+import { Send } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Badge } from "@/components/ui/badge";
+import type { RsvpStatus, WishEntry } from "@/lib/supabase/types";
+
+interface WishesRsvpSectionProps {
+  token: string | null;
+  guestName: string | null;
+  initialRsvpStatus: RsvpStatus;
+  initialAttendingCount: number;
+  initialWishes: WishEntry[];
+}
+
+export function WishesRsvpSection({
+  token,
+  guestName,
+  initialRsvpStatus,
+  initialAttendingCount,
+  initialWishes,
+}: WishesRsvpSectionProps) {
+  const [wishes, setWishes] = useState<WishEntry[]>(initialWishes);
+  const [hasMore, setHasMore] = useState(initialWishes.length >= 50);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  const [rsvpStatus, setRsvpStatus] = useState<"hadir" | "tidak_hadir">(
+    initialRsvpStatus === "tidak_hadir" ? "tidak_hadir" : "hadir"
+  );
+  const [attendingCount, setAttendingCount] = useState(
+    initialAttendingCount > 0 ? initialAttendingCount : 1
+  );
+  const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) {
+      toast.error("Buka tautan undangan pribadi dari WhatsApp untuk mengirim ucapan.");
+      return;
+    }
+
+    const trimmed = message.trim();
+    if (!trimmed) {
+      toast.error("Tulis ucapan terlebih dahulu.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/wishes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token,
+          message: trimmed,
+          rsvpStatus,
+          attendingCount: rsvpStatus === "hadir" ? attendingCount : 0,
+        }),
+      });
+
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error?.message ?? "Gagal mengirim ucapan.");
+      }
+
+      if (json.wish) {
+        setWishes((prev) => [json.wish as WishEntry, ...prev]);
+      }
+      setMessage("");
+      toast.success("Terima kasih! Ucapan dan RSVP kamu telah tersimpan.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal mengirim ucapan.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleLoadMore = async () => {
+    setLoadingMore(true);
+    try {
+      const res = await fetch(`/api/wishes?limit=50&offset=${wishes.length}`);
+      const json = await res.json();
+      if (res.ok && Array.isArray(json.wishes)) {
+        setWishes((prev) => [...prev, ...(json.wishes as WishEntry[])]);
+        setHasMore(Boolean(json.hasMore));
+      }
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  return (
+    <section
+      id="wishes"
+      className="bg-[#0b0e0a] px-5 py-12 text-[#f4f1ea]"
+    >
+      <div className="mb-6 text-center">
+        <p className="font-serif text-[11px] tracking-[0.26em] uppercase text-[#c59b4e]">
+          RSVP &amp; UCAPAN
+        </p>
+        <h2 className="mt-1 font-display-script text-[36px] leading-tight">
+          Doa &amp; Konfirmasi
+        </h2>
+      </div>
+
+      {token && guestName ? (
+        <form
+          onSubmit={(e) => void handleSubmit(e)}
+          className="space-y-4 rounded-3xl border border-[#c59b4e]/35 bg-[#11150f] p-5"
+        >
+          <div>
+            <label className="mb-1.5 block font-serif text-xs text-[#f4f1ea]/75">
+              Nama Tamu
+            </label>
+            <Input value={guestName} readOnly disabled />
+          </div>
+
+          <div>
+            <label className="mb-2 block font-serif text-xs text-[#f4f1ea]/75">
+              Konfirmasi Kehadiran
+            </label>
+            <RadioGroup
+              value={rsvpStatus}
+              onValueChange={(val) =>
+                setRsvpStatus(val === "tidak_hadir" ? "tidak_hadir" : "hadir")
+              }
+              className="grid grid-cols-2 gap-2.5"
+            >
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-[#c59b4e]/30 bg-[#151a12] px-3 py-2.5 text-sm">
+                <RadioGroupItem value="hadir" />
+                <span>Hadir</span>
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-[#c59b4e]/30 bg-[#151a12] px-3 py-2.5 text-sm">
+                <RadioGroupItem value="tidak_hadir" />
+                <span>Tidak Hadir</span>
+              </label>
+            </RadioGroup>
+          </div>
+
+          {rsvpStatus === "hadir" && (
+            <div>
+              <label className="mb-1.5 block font-serif text-xs text-[#f4f1ea]/75">
+                Jumlah Tamu Hadir
+              </label>
+              <Input
+                type="number"
+                min={1}
+                max={20}
+                value={attendingCount}
+                onChange={(e) =>
+                  setAttendingCount(Math.max(1, Math.min(20, Number(e.target.value) || 1)))
+                }
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="mb-1.5 block font-serif text-xs text-[#f4f1ea]/75">
+              Ucapan &amp; Doa
+            </label>
+            <Textarea
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              maxLength={500}
+              placeholder="Tulis doa dan ucapan terbaik untuk Nisa & Reyfaldi..."
+            />
+            <p className="mt-1 text-right text-[11px] text-[#f4f1ea]/50">
+              {message.length}/500
+            </p>
+          </div>
+
+          <Button
+            type="submit"
+            variant="gold"
+            size="lg"
+            disabled={submitting}
+            className="w-full"
+          >
+            <Send className="h-4 w-4" />
+            {submitting ? "Mengirim..." : "Kirim Ucapan & RSVP"}
+          </Button>
+        </form>
+      ) : (
+        <div className="rounded-2xl border border-[#c59b4e]/30 bg-[#11150f] p-5 text-center font-serif text-sm text-[#f4f1ea]/75">
+          Gunakan link undangan pribadi dari WhatsApp untuk mengisi konfirmasi
+          kehadiran dan mengirim ucapan.
+        </div>
+      )}
+
+      {/* Public Wishes Feed */}
+      <div className="mt-7 space-y-3">
+        {wishes.length === 0 ? (
+          <p className="py-6 text-center font-serif text-sm text-[#f4f1ea]/60">
+            Belum ada ucapan tertulis.
+          </p>
+        ) : (
+          wishes.map((item) => (
+            <article
+              key={item.id}
+              className="rounded-2xl border border-[#c59b4e]/25 bg-[#10140e] p-4"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-serif text-sm font-bold text-[#f0d891]">
+                  {item.authorName}
+                </h3>
+                <Badge
+                  variant={item.rsvpStatus === "hadir" ? "default" : "outline"}
+                >
+                  {item.rsvpStatus === "hadir"
+                    ? `Hadir (${item.attendingCount})`
+                    : "Berhalangan"}
+                </Badge>
+              </div>
+              <p className="mt-2 whitespace-pre-line font-serif text-sm leading-relaxed text-[#f4f1ea]/90">
+                {item.message}
+              </p>
+            </article>
+          ))
+        )}
+
+        {hasMore && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void handleLoadMore()}
+            disabled={loadingMore}
+            className="w-full"
+          >
+            {loadingMore ? "Memuat..." : "Muat Ucapan Lainnya"}
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-serif: var(--font-century), Georgia, "Times New Roman", serif;
+  --font-script: var(--font-waltus), cursive;
+  --font-display-script: var(--font-tiranti), cursive;
+
+  --color-parchment: #d7cebd;
+  --color-parchment-light: #e4ddcf;
+  --color-olive: #273e14;
+  --color-olive-deep: #1b2d0d;
+  --color-botanical-black: #070807;
+  --color-ivory: #f4f1ea;
+  --color-gold-light: #f0d891;
+  --color-gold: #c59b4e;
+  --color-gold-dark: #9e7332;
+}
+
+:root {
+  --background: #070807;
+  --foreground: #f4f1ea;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #070807;
+  color: #f4f1ea;
+}
+
+body {
+  background-color: #070807;
+  color: #f4f1ea;
+  font-family: var(--font-century), Georgia, serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+/* Tactile warm parchment paper texture matching Artboard 1 & 2 */
+.bg-parchment-paper {
+  background-color: #d7cebd;
+  background-image:
+    radial-gradient(rgba(39, 62, 20, 0.04) 1px, transparent 0),
+    radial-gradient(rgba(255, 255, 255, 0.25) 1px, transparent 0),
+    linear-gradient(180deg, #dcd4c4 0%, #d5ccb9 55%, #cfc5b1 100%);
+  background-size: 6px 6px, 9px 9px, 100% 100%;
+  background-position: 0 0, 3px 4px, 0 0;
+}
+
+/* Textured olive oval surface matching Artboard 2 */
+.bg-olive-textured {
+  background-color: #273e14;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0),
+    radial-gradient(rgba(0, 0, 0, 0.22) 1px, transparent 0),
+    radial-gradient(circle at 50% 35%, #2f4a19 0%, #203410 75%, #17270a 100%);
+  background-size: 5px 5px, 7px 7px, 100% 100%;
+}
+
+/* Gold metallic pill/oval border matching Artboard 5 & 7 */
+.gold-oval-frame {
+  position: relative;
+  border-radius: 9999px;
+  padding: 2px;
+  background: linear-gradient(145deg, #f0d891 0%, #c59b4e 42%, #8b6224 72%, #e6c97f 100%);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.gold-oval-frame-inner {
+  border-radius: 9999px;
+  background: rgba(7, 8, 7, 0.84);
+  backdrop-filter: blur(4px);
+}
+
+/* Safe-area padding utilities for viewport-fit=cover notch/status bar support */
+.safe-pt {
+  padding-top: max(1.5rem, env(safe-area-inset-top));
+}
+.safe-pb {
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+}
+.safe-section-py {
+  padding-top: max(3.5rem, calc(env(safe-area-inset-top) + 2rem));
+  padding-bottom: max(3.5rem, calc(env(safe-area-inset-bottom) + 2rem));
+}
+
+/* Hide scrollbars cleanly where horizontal carousels appear */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
