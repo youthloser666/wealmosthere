@@ -2,7 +2,7 @@ export function CoupleSection() {
   return (
     <section
       id="couple"
-      className="safe-pb relative flex min-h-[100svh] flex-col justify-end overflow-hidden bg-[#070807] px-6 pt-24 text-center"
+      className="safe-pb relative flex min-h-[100dvh] flex-col justify-end overflow-hidden bg-[#070807] px-6 pt-24 text-center"
       style={{ paddingBottom: "max(4rem, calc(env(safe-area-inset-bottom) + 2.5rem))" }}
     >
       <img

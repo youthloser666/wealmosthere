@@ -12,33 +12,28 @@ export function CoverSection({
   guestName,
   tokenInvalid = false,
 }: CoverSectionProps) {
-  const sectionRef = useRef<HTMLElement | null>(null);
+  const trackRef = useRef<HTMLElement | null>(null);
   const curtainRef = useRef<HTMLDivElement | null>(null);
   const displayName = guestName ?? "Invited Guest";
 
   useEffect(() => {
-    const section = sectionRef.current;
+    const track = trackRef.current;
     const curtain = curtainRef.current;
-    if (!section || !curtain) return;
+    if (!track || !curtain) return;
 
-    const { gsap } = ensureScrollTrigger();
+    const { gsap, ScrollTrigger } = ensureScrollTrigger();
 
     const ctx = gsap.context(() => {
       const mm = gsap.matchMedia();
 
       mm.add("(prefers-reduced-motion: reduce)", () => {
         gsap.set(curtain, { yPercent: 100 });
-        gsap.timeline({
-          scrollTrigger: {
-            trigger: section,
-            start: "top top",
-            end: "+=90%",
-            pin: true,
-            pinSpacing: true,
-            anticipatePin: 1,
-            onUpdate: (self) => {
-              gsap.set(curtain, { yPercent: self.progress >= 0.5 ? 0 : 100 });
-            },
+        ScrollTrigger.create({
+          trigger: track,
+          start: "top top",
+          end: "bottom bottom",
+          onUpdate: (self) => {
+            gsap.set(curtain, { yPercent: self.progress >= 0.5 ? 0 : 100 });
           },
         });
       });
@@ -48,13 +43,10 @@ export function CoverSection({
 
         const tl = gsap.timeline({
           scrollTrigger: {
-            trigger: section,
+            trigger: track,
             start: "top top",
-            end: "+=115%",
-            pin: true,
-            pinSpacing: true,
+            end: "bottom bottom",
             scrub: 0.35,
-            anticipatePin: 1,
             invalidateOnRefresh: true,
           },
         });
@@ -64,105 +56,118 @@ export function CoverSection({
           .to(curtain, { yPercent: 0, duration: 0.7, ease: "none" })
           .to(curtain, { yPercent: 0, duration: 0.16, ease: "none" });
       });
-    }, sectionRef);
+    }, trackRef);
 
     return () => ctx.revert();
   }, []);
 
+  const bgStyle = {
+    backgroundImage: "url('/images/bg.png')",
+    backgroundSize: "100% auto",
+    backgroundRepeat: "repeat-y",
+    backgroundPosition: "center top",
+  } as const;
+
   return (
     <section
       id="cover"
-      ref={sectionRef}
-      className="bg-parchment-paper relative flex h-[100svh] w-full items-center justify-center overflow-hidden text-[#273e14]"
-      style={{
-        paddingTop: "env(safe-area-inset-top)",
-        paddingBottom: "env(safe-area-inset-bottom)",
-      }}
+      ref={trackRef}
+      className="relative h-[215svh] w-full text-[#273e14]"
+      style={bgStyle}
     >
-      {/* Exact 9:16 coordinate frame matching COVER.png (1080x1920) */}
       <div
-        className="relative aspect-[9/16] max-h-full w-full"
+        className="sticky top-0 flex h-[100dvh] min-h-[100svh] w-full items-center justify-center overflow-hidden"
         style={{
-          WebkitMaskImage:
-            "linear-gradient(to bottom, transparent 0%, black 2.5%, black 97.5%, transparent 100%)",
-          maskImage:
-            "linear-gradient(to bottom, transparent 0%, black 2.5%, black 97.5%, transparent 100%)",
+          ...bgStyle,
+          paddingTop: "env(safe-area-inset-top)",
+          paddingBottom: "env(safe-area-inset-bottom)",
         }}
       >
-        {/* Oval Window Region behind COVER.png transparent cutout */}
+        {/* Exact 9:16 coordinate frame matching COVER.png (1080x1920) */}
         <div
-          aria-label="Foto pasangan Nisa dan Reyfaldi menuju tanggal 17 01 27"
-          className="absolute overflow-hidden"
+          className="relative aspect-[9/16] max-h-full w-full"
           style={{
-            left: "13.5%",
-            right: "13.5%",
-            top: "17%",
-            bottom: "25%",
+            WebkitMaskImage:
+              "linear-gradient(to bottom, transparent 0%, black 2.5%, black 97.5%, transparent 100%)",
+            maskImage:
+              "linear-gradient(to bottom, transparent 0%, black 2.5%, black 97.5%, transparent 100%)",
           }}
         >
-          {/* Base Layer: Couple Portrait (COVER/FOTO 1.png) */}
-          <img
-            src="/images/cover-couple.jpg"
-            alt="Nisa dan Reyfaldi"
-            className="h-full w-full object-cover object-center"
-          />
-
-          {/* Curtain Layer: Rises bottom-to-top via GSAP ScrollTrigger */}
+          {/* Oval Window Region behind COVER.png transparent cutout */}
           <div
-            ref={curtainRef}
-            className="absolute inset-0 flex h-full w-full flex-col items-center justify-center overflow-hidden text-[#e8e0cf] will-change-transform"
+            aria-label="Foto pasangan Nisa dan Reyfaldi menuju tanggal 17 01 27"
+            className="absolute overflow-hidden"
+            style={{
+              left: "13.5%",
+              right: "13.5%",
+              top: "17%",
+              bottom: "25%",
+            }}
           >
+            {/* Base Layer: Couple Portrait (COVER/FOTO 1.png) */}
             <img
-              src="/images/cover-date-bg.jpg"
-              alt=""
-              aria-hidden="true"
-              className="absolute inset-0 h-full w-full object-cover"
+              src="/images/cover-couple.jpg"
+              alt="Nisa dan Reyfaldi"
+              className="h-full w-full object-cover object-center"
             />
-            <div className="relative z-10 flex flex-col items-center justify-center gap-2.5 select-none">
-              <span className="font-serif text-[clamp(42px,11.5vw,58px)] font-bold leading-none tracking-[0.06em]">
-                17
-              </span>
-              <span className="font-serif text-[clamp(42px,11.5vw,58px)] font-bold leading-none tracking-[0.06em]">
-                01
-              </span>
-              <span className="font-serif text-[clamp(42px,11.5vw,58px)] font-bold leading-none tracking-[0.06em]">
-                27
-              </span>
+
+            {/* Curtain Layer: Rises bottom-to-top via GSAP ScrollTrigger */}
+            <div
+              ref={curtainRef}
+              className="absolute inset-0 flex h-full w-full flex-col items-center justify-center overflow-hidden text-[#e8e0cf] will-change-transform"
+            >
+              <img
+                src="/images/cover-date-bg.jpg"
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+              <div className="relative z-10 flex flex-col items-center justify-center gap-2.5 select-none">
+                <span className="font-serif text-[clamp(42px,11.5vw,58px)] font-bold leading-none tracking-[0.06em]">
+                  17
+                </span>
+                <span className="font-serif text-[clamp(42px,11.5vw,58px)] font-bold leading-none tracking-[0.06em]">
+                  01
+                </span>
+                <span className="font-serif text-[clamp(42px,11.5vw,58px)] font-bold leading-none tracking-[0.06em]">
+                  27
+                </span>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Foreground Die-Cut Paper Frame (COVER/COVER.png) */}
-        <img
-          src="/images/cover-frame.png"
-          alt="You're Invited to Our Wedding — Nisa & Reyfaldi"
-          className="pointer-events-none relative z-10 h-full w-full select-none object-fill"
-        />
+          {/* Foreground Die-Cut Paper Frame (COVER/COVER.png) */}
+          <img
+            src="/images/cover-frame.png"
+            alt="You're Invited to Our Wedding — Nisa & Reyfaldi"
+            className="pointer-events-none relative z-10 h-full w-full select-none object-fill"
+          />
 
-        {/* Dynamic Guest Name placed directly onto the printed "Dear," underline */}
-        <div
-          className="pointer-events-none absolute z-20 flex items-end justify-center px-1"
-          style={{
-            left: "40.2%",
-            width: "30.8%",
-            bottom: "91.2%",
-          }}
-        >
-          <span className="w-full truncate text-center font-serif text-[clamp(12px,3.5vw,16px)] leading-none text-[#1b2d0d]">
-            {displayName}
-          </span>
-        </div>
-
-        {tokenInvalid && (
+          {/* Dynamic Guest Name placed directly onto the printed "Dear," underline */}
           <div
-            className="pointer-events-none absolute inset-x-0 z-20 flex justify-center"
-            style={{ top: "10.2%" }}
+            className="pointer-events-none absolute z-20 flex items-end justify-center px-1"
+            style={{
+              left: "40.2%",
+              width: "30.8%",
+              bottom: "91.2%",
+            }}
           >
-            <span className="rounded-full bg-[#273e14]/10 px-2.5 py-0.5 text-[10px] text-[#273e14]">
-              Link undangan tidak dikenali — mode baca publik aktif
+            <span className="w-full truncate text-center font-serif text-[clamp(12px,3.5vw,16px)] leading-none text-[#1b2d0d]">
+              {displayName}
             </span>
           </div>
-        )}
+
+          {tokenInvalid && (
+            <div
+              className="pointer-events-none absolute inset-x-0 z-20 flex justify-center"
+              style={{ top: "10.2%" }}
+            >
+              <span className="rounded-full bg-[#273e14]/10 px-2.5 py-0.5 text-[10px] text-[#273e14]">
+                Link undangan tidak dikenali — mode baca publik aktif
+              </span>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

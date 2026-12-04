@@ -5,9 +5,9 @@ import { MotionConfig, motion } from "framer-motion";
 import { CoverSection } from "@/components/invitation/CoverSection";
 import { QuoteSection } from "@/components/invitation/QuoteSection";
 import { CoupleSection } from "@/components/invitation/CoupleSection";
-import { ScheduleSection } from "@/components/invitation/ScheduleSection";
-import { StorySection } from "@/components/invitation/StorySection";
+import { AkadSection, ResepsiSection } from "@/components/invitation/ScheduleSection";
 import { CountdownSection } from "@/components/invitation/CountdownSection";
+import { StorySection } from "@/components/invitation/StorySection";
 import { GallerySection } from "@/components/invitation/GallerySection";
 import { DispocamModal } from "@/components/dispocam/DispocamModal";
 import { WallOfFameSection } from "@/components/wall/WallOfFameSection";
@@ -63,15 +63,19 @@ export function InvitationView({
         </RevealSection>
 
         <RevealSection>
-          <ScheduleSection />
+          <AkadSection />
         </RevealSection>
 
         <RevealSection>
-          <StorySection />
+          <ResepsiSection />
         </RevealSection>
 
         <RevealSection>
           <CountdownSection />
+        </RevealSection>
+
+        <RevealSection>
+          <StorySection />
         </RevealSection>
 
         <GallerySection />

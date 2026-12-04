@@ -2,7 +2,7 @@ export function QuoteSection() {
   return (
     <section
       id="quote"
-      className="safe-section-py relative flex min-h-[100svh] flex-col justify-between overflow-hidden bg-[#070807] px-7 text-center"
+      className="safe-section-py relative flex min-h-[100dvh] flex-col justify-between overflow-hidden bg-[#070807] px-7 text-center"
     >
       <img
         src="/images/quote-bg.jpg"
