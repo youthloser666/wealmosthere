@@ -135,7 +135,7 @@ export function AdminDashboard({
 
   if (!authenticated) {
     return (
-      <main className="flex min-h-dvh flex-col justify-center bg-[#070807] px-6 py-12">
+      <main className="flex h-full flex-col justify-center overflow-y-auto bg-[#070807] px-6 py-12">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 font-serif text-xl text-[#f0d891]">
@@ -168,7 +168,7 @@ export function AdminDashboard({
   }
 
   return (
-    <main className="min-h-dvh space-y-6 bg-[#070807] px-5 py-8 text-[#f4f1ea]">
+    <main className="h-full space-y-6 overflow-y-auto bg-[#070807] px-5 py-8 text-[#f4f1ea]">
       <div className="flex items-center justify-between">
         <div>
           <p className="text-[11px] tracking-[0.2em] uppercase text-[#c59b4e]">

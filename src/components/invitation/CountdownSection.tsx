@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useScrollParallax } from "@/lib/use-scroll-parallax";
 
 // Target: Minggu, 17 Januari 2027 08:00:00 WIB (UTC+7)
 const WEDDING_TARGET_MS = new Date("2027-01-17T08:00:00+07:00").getTime();
@@ -35,6 +36,11 @@ export function CountdownSection() {
     computeRemaining(Date.now())
   );
 
+  const { sectionRef, bgRef, contentRef } = useScrollParallax({
+    bgRangePercent: 6,
+    fgRangePx: 14,
+  });
+
   useEffect(() => {
     const update = () => setRemaining(computeRemaining(Date.now()));
     update();
@@ -45,16 +51,21 @@ export function CountdownSection() {
   return (
     <section
       id="countdown"
-      className="safe-section-py relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden bg-[#070807] px-7 text-center"
+      ref={sectionRef}
+      className="relative flex min-h-full flex-col items-center justify-center overflow-hidden bg-[#070807] px-7 py-16 text-center"
     >
       <img
+        ref={bgRef}
         src="/images/schedule-bg.jpg"
         alt="Latar belakang tropis"
-        className="absolute inset-0 h-full w-full object-cover object-center opacity-70"
+        className="absolute -top-[10%] left-0 h-[120%] w-full object-cover object-center opacity-70 will-change-transform"
       />
       <div className="absolute inset-0 bg-black/55" />
 
-      <div className="gold-oval-frame relative z-10 w-full max-w-[330px]">
+      <div
+        ref={contentRef}
+        className="gold-oval-frame relative z-10 w-full max-w-[330px] will-change-transform"
+      >
         <div className="gold-oval-frame-inner flex flex-col items-center px-6 py-20 text-[#f4f1ea]">
           <h2 className="font-serif text-[20px] leading-snug tracking-[0.14em] uppercase">
             WE ALMOST

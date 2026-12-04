@@ -35,7 +35,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  viewportFit: "cover",
   themeColor: "#070807",
 };
 
@@ -49,8 +48,8 @@ export default function RootLayout({
       lang="id"
       className={`${century.variable} ${waltus.variable} ${tiranti.variable}`}
     >
-      <body className="min-h-[100dvh] bg-[#070807] text-[#f4f1ea] antialiased">
-        <div className="mx-auto min-h-[100dvh] w-full max-w-[430px] bg-[#070807] shadow-[0_0_80px_rgba(0,0,0,0.9)]">
+      <body className="h-full overflow-hidden bg-[#070807] text-[#f4f1ea] antialiased">
+        <div className="mx-auto h-full w-full max-w-[430px] overflow-hidden bg-[#070807] shadow-[0_0_80px_rgba(0,0,0,0.9)]">
           {children}
         </div>
         <Toaster />

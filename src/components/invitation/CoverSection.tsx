@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ensureScrollTrigger } from "@/lib/gsap-scroll";
+import { ensureScrollTrigger, getInvitationScroller } from "@/lib/gsap-scroll";
 
 interface CoverSectionProps {
   guestName: string | null;
@@ -14,14 +14,17 @@ export function CoverSection({
 }: CoverSectionProps) {
   const trackRef = useRef<HTMLElement | null>(null);
   const curtainRef = useRef<HTMLDivElement | null>(null);
+  const photoRef = useRef<HTMLImageElement | null>(null);
   const displayName = guestName ?? "Invited Guest";
 
   useEffect(() => {
     const track = trackRef.current;
     const curtain = curtainRef.current;
+    const photo = photoRef.current;
     if (!track || !curtain) return;
 
     const { gsap, ScrollTrigger } = ensureScrollTrigger();
+    const scroller = getInvitationScroller();
 
     const ctx = gsap.context(() => {
       const mm = gsap.matchMedia();
@@ -30,6 +33,7 @@ export function CoverSection({
         gsap.set(curtain, { yPercent: 100 });
         ScrollTrigger.create({
           trigger: track,
+          scroller,
           start: "top top",
           end: "bottom bottom",
           onUpdate: (self) => {
@@ -44,6 +48,7 @@ export function CoverSection({
         const tl = gsap.timeline({
           scrollTrigger: {
             trigger: track,
+            scroller,
             start: "top top",
             end: "bottom bottom",
             scrub: 0.35,
@@ -51,8 +56,18 @@ export function CoverSection({
           },
         });
 
+        // Subtle vertical parallax on the couple portrait while swiping Cover
+        if (photo) {
+          tl.fromTo(
+            photo,
+            { yPercent: -4 },
+            { yPercent: 5, duration: 0.84, ease: "none" },
+            0
+          );
+        }
+
         // Hold photo slightly -> bottom-to-top curtain reveal -> brief date hold
-        tl.to(curtain, { yPercent: 100, duration: 0.14, ease: "none" })
+        tl.to(curtain, { yPercent: 100, duration: 0.14, ease: "none" }, 0)
           .to(curtain, { yPercent: 0, duration: 0.7, ease: "none" })
           .to(curtain, { yPercent: 0, duration: 0.16, ease: "none" });
       });
@@ -76,11 +91,11 @@ export function CoverSection({
       style={bgStyle}
     >
       <div
-        className="sticky top-0 flex h-[100dvh] min-h-[100svh] w-full items-center justify-center overflow-hidden"
+        className="sticky top-0 flex h-full max-h-[100dvh] min-h-[100svh] w-full items-center justify-center overflow-hidden"
         style={{
           ...bgStyle,
-          paddingTop: "env(safe-area-inset-top)",
-          paddingBottom: "env(safe-area-inset-bottom)",
+          height: "100%",
+          maxHeight: "100dvh",
         }}
       >
         {/* Exact 9:16 coordinate frame matching COVER.png (1080x1920) */}
@@ -104,11 +119,12 @@ export function CoverSection({
               bottom: "25%",
             }}
           >
-            {/* Base Layer: Couple Portrait (COVER/FOTO 1.png) */}
+            {/* Base Layer: Couple Portrait (COVER/FOTO 1.png) with subtle parallax */}
             <img
+              ref={photoRef}
               src="/images/cover-couple.jpg"
               alt="Nisa dan Reyfaldi"
-              className="h-full w-full object-cover object-center"
+              className="h-full w-full scale-110 object-cover object-center will-change-transform"
             />
 
             {/* Curtain Layer: Rises bottom-to-top via GSAP ScrollTrigger */}

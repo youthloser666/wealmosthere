@@ -9,7 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { ensureScrollTrigger } from "@/lib/gsap-scroll";
+import { ensureScrollTrigger, getInvitationScroller } from "@/lib/gsap-scroll";
 import {
   computePolaroidStackDepth,
   getPolaroidCardRotation,
@@ -42,6 +42,7 @@ export function GallerySection() {
     if (!track || cards.length <= 1) return;
 
     const { gsap } = ensureScrollTrigger();
+    const scroller = getInvitationScroller();
 
     const ctx = gsap.context(() => {
       const mm = gsap.matchMedia();
@@ -61,6 +62,7 @@ export function GallerySection() {
         const tl = gsap.timeline({
           scrollTrigger: {
             trigger: track,
+            scroller,
             start: "top top",
             end: "bottom bottom",
             scrub: 0.45,
@@ -125,13 +127,7 @@ export function GallerySection() {
       ref={trackRef}
       className="relative h-[340svh] w-full bg-[#070807] text-[#f4f1ea] motion-reduce:h-auto motion-reduce:min-h-[100dvh]"
     >
-      <div
-        className="sticky top-0 flex h-[100dvh] min-h-[100svh] w-full flex-col justify-between overflow-hidden bg-[#070807] px-5"
-        style={{
-          paddingTop: "max(2.5rem, calc(env(safe-area-inset-top) + 1rem))",
-          paddingBottom: "max(2.25rem, calc(env(safe-area-inset-bottom) + 1rem))",
-        }}
-      >
+      <div className="sticky top-0 flex h-[100dvh] min-h-[100svh] w-full flex-col justify-between overflow-hidden bg-[#070807] px-5 py-8">
         <div className="text-center">
           <p className="font-serif text-[11px] tracking-[0.26em] uppercase text-[#c59b4e]">
             MOMENTS
@@ -193,7 +189,10 @@ export function GallerySection() {
 
       {/* Full 15-Photo Modal Grid */}
       <Dialog open={allOpen} onOpenChange={setAllOpen}>
-        <DialogContent className="max-h-[85svh] max-w-[405px] overflow-y-auto border-[#c59b4e]/45 bg-[#0a0d09]">
+        <DialogContent
+          data-lenis-prevent
+          className="max-h-[85svh] max-w-[405px] overflow-y-auto border-[#c59b4e]/45 bg-[#0a0d09]"
+        >
           <DialogHeader>
             <DialogTitle className="font-serif text-lg text-[#f0d891]">
               Galeri Lengkap (15 Foto)

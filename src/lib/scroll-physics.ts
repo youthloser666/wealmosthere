@@ -1,0 +1,25 @@
+/**
+ * Computes a frame-rate-independent exponential smoothing factor from elapsed dtMs,
+ * calibrated against a baseline 60Hz (16.667ms) lerp factor so 60Hz, 90Hz, and
+ * 120Hz+ displays produce uniform inertial deceleration.
+ */
+export function computeFrameIndependentLerp(
+  dtMs: number,
+  lerpAt60Hz = 0.1
+): number {
+  if (dtMs <= 0) return 0;
+  const clampedLerp = Math.min(0.9999, Math.max(0.0001, lerpAt60Hz));
+  const frameRatio = dtMs / (1000 / 60);
+  return Number((1 - Math.pow(1 - clampedLerp, frameRatio)).toFixed(6));
+}
+
+/**
+ * Maps normalized scroll progress [0..1] linearly to [-maxRange..+maxRange].
+ */
+export function computeParallaxOffset(
+  progress: number,
+  maxRange: number
+): number {
+  const clamped = Math.min(1, Math.max(0, progress));
+  return Number(((clamped * 2 - 1) * maxRange).toFixed(4));
+}

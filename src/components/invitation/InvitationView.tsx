@@ -1,17 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Lenis from "lenis";
 import { MotionConfig, motion } from "framer-motion";
 import { CoverSection } from "@/components/invitation/CoverSection";
 import { QuoteSection } from "@/components/invitation/QuoteSection";
 import { CoupleSection } from "@/components/invitation/CoupleSection";
-import { AkadSection, ResepsiSection } from "@/components/invitation/ScheduleSection";
+import {
+  AkadSection,
+  ResepsiSection,
+} from "@/components/invitation/ScheduleSection";
 import { CountdownSection } from "@/components/invitation/CountdownSection";
 import { StorySection } from "@/components/invitation/StorySection";
 import { GallerySection } from "@/components/invitation/GallerySection";
 import { DispocamModal } from "@/components/dispocam/DispocamModal";
 import { WallOfFameSection } from "@/components/wall/WallOfFameSection";
 import { WishesRsvpSection } from "@/components/wishes/WishesRsvpSection";
+import {
+  ensureScrollTrigger,
+  INVITATION_SCROLLER_ID,
+} from "@/lib/gsap-scroll";
 import type { GuestProfile, WallPhoto, WishEntry } from "@/lib/supabase/types";
 
 interface InvitationViewProps {
@@ -46,79 +54,137 @@ export function InvitationView({
   const [quotaUsed, setQuotaUsed] = useState(guest?.quotaUsed ?? 0);
   const [latestPhoto, setLatestPhoto] = useState<WallPhoto | null>(null);
 
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const contentRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    const content = contentRef.current;
+    if (!scroller || !content) return;
+
+    const { gsap, ScrollTrigger } = ensureScrollTrigger();
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    let rafId = 0;
+    if (reduceMotion) {
+      rafId = window.requestAnimationFrame(() => {
+        ScrollTrigger.refresh();
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
+
+    const lenis = new Lenis({
+      wrapper: scroller,
+      content,
+      lerp: 0.1,
+      smoothWheel: true,
+      syncTouch: true,
+      touchMultiplier: 1.15,
+      prevent: (node) =>
+        Boolean(node.closest("[data-lenis-prevent], [role='dialog']")),
+    });
+
+    lenis.on("scroll", ScrollTrigger.update);
+
+    const onTick = (timeSec: number) => {
+      lenis.raf(timeSec * 1000);
+    };
+
+    gsap.ticker.add(onTick);
+    gsap.ticker.lagSmoothing(0);
+
+    rafId = window.requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+    });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      gsap.ticker.remove(onTick);
+      lenis.destroy();
+    };
+  }, []);
+
   return (
     <MotionConfig reducedMotion="user">
-      <main className="w-full overflow-x-clip">
-        <CoverSection
-          guestName={guest?.displayName ?? null}
-          tokenInvalid={tokenInvalid}
-        />
-
-        <RevealSection>
-          <QuoteSection />
-        </RevealSection>
-
-        <RevealSection>
-          <CoupleSection />
-        </RevealSection>
-
-        <RevealSection>
-          <AkadSection />
-        </RevealSection>
-
-        <RevealSection>
-          <ResepsiSection />
-        </RevealSection>
-
-        <RevealSection>
-          <CountdownSection />
-        </RevealSection>
-
-        <RevealSection>
-          <StorySection />
-        </RevealSection>
-
-        <GallerySection />
-
-        <RevealSection>
-          <DispocamModal
-            token={token}
-            quotaLimit={quotaLimit}
-            quotaUsed={quotaUsed}
-            onQuotaChange={(used, limit) => {
-              setQuotaUsed(used);
-              setQuotaLimit(limit);
-            }}
-            onUploaded={(photo) => setLatestPhoto(photo)}
-          />
-        </RevealSection>
-
-        <RevealSection>
-          <WallOfFameSection
-            initialPhotos={initialPhotos}
-            injectedPhoto={latestPhoto}
-          />
-        </RevealSection>
-
-        <RevealSection>
-          <WishesRsvpSection
-            token={token}
+      <div
+        id={INVITATION_SCROLLER_ID}
+        ref={scrollerRef}
+        className="h-full w-full overflow-y-auto overflow-x-clip overscroll-y-contain"
+      >
+        <main ref={contentRef} className="w-full">
+          <CoverSection
             guestName={guest?.displayName ?? null}
-            initialRsvpStatus={guest?.rsvpStatus ?? "pending"}
-            initialAttendingCount={guest?.attendingCount ?? 0}
-            initialWishes={initialWishes}
+            tokenInvalid={tokenInvalid}
           />
-        </RevealSection>
 
-        <footer className="safe-pb border-t border-[#c59b4e]/20 bg-[#070807] px-6 pt-8 text-center font-serif text-xs text-[#f4f1ea]/55">
-          <p className="font-script text-2xl text-[#c59b4e]">
-            Nisa &amp; Reyfaldi
-          </p>
-          <p className="mt-2 tracking-[0.14em] uppercase">
-            17 Januari 2027 • Magelang
-          </p>
-        </footer>
-      </main>
+          <RevealSection>
+            <QuoteSection />
+          </RevealSection>
+
+          <RevealSection>
+            <CoupleSection />
+          </RevealSection>
+
+          <RevealSection>
+            <AkadSection />
+          </RevealSection>
+
+          <RevealSection>
+            <ResepsiSection />
+          </RevealSection>
+
+          <RevealSection>
+            <CountdownSection />
+          </RevealSection>
+
+          <RevealSection>
+            <StorySection />
+          </RevealSection>
+
+          <GallerySection />
+
+          <RevealSection>
+            <DispocamModal
+              token={token}
+              quotaLimit={quotaLimit}
+              quotaUsed={quotaUsed}
+              onQuotaChange={(used, limit) => {
+                setQuotaUsed(used);
+                setQuotaLimit(limit);
+              }}
+              onUploaded={(photo) => setLatestPhoto(photo)}
+            />
+          </RevealSection>
+
+          <RevealSection>
+            <WallOfFameSection
+              initialPhotos={initialPhotos}
+              injectedPhoto={latestPhoto}
+            />
+          </RevealSection>
+
+          <RevealSection>
+            <WishesRsvpSection
+              token={token}
+              guestName={guest?.displayName ?? null}
+              initialRsvpStatus={guest?.rsvpStatus ?? "pending"}
+              initialAttendingCount={guest?.attendingCount ?? 0}
+              initialWishes={initialWishes}
+            />
+          </RevealSection>
+
+          <footer className="border-t border-[#c59b4e]/20 bg-[#070807] px-6 py-8 text-center font-serif text-xs text-[#f4f1ea]/55">
+            <p className="font-script text-2xl text-[#c59b4e]">
+              Nisa &amp; Reyfaldi
+            </p>
+            <p className="mt-2 tracking-[0.14em] uppercase">
+              17 Januari 2027 • Magelang
+            </p>
+          </footer>
+        </main>
+      </div>
     </MotionConfig>
   );
 }

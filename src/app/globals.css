@@ -22,17 +22,26 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
   background-color: #070807;
   color: #f4f1ea;
 }
 
 body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
   background-color: #070807;
   color: #f4f1ea;
   font-family: var(--font-century), Georgia, serif;
   -webkit-font-smoothing: antialiased;
-  overflow-x: clip;
+}
+
+#invitation-scroller {
+  scroll-behavior: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Tactile warm parchment paper texture matching Artboard 1 & 2 */

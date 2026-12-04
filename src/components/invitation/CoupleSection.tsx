@@ -1,14 +1,24 @@
+"use client";
+
+import { useScrollParallax } from "@/lib/use-scroll-parallax";
+
 export function CoupleSection() {
+  const { sectionRef, bgRef, contentRef } = useScrollParallax({
+    bgRangePercent: 6,
+    fgRangePx: 14,
+  });
+
   return (
     <section
       id="couple"
-      className="safe-pb relative flex min-h-[100dvh] flex-col justify-end overflow-hidden bg-[#070807] px-6 pt-24 text-center"
-      style={{ paddingBottom: "max(4rem, calc(env(safe-area-inset-bottom) + 2.5rem))" }}
+      ref={sectionRef}
+      className="relative flex min-h-full flex-col justify-end overflow-hidden bg-[#070807] px-6 pb-16 pt-24 text-center"
     >
       <img
+        ref={bgRef}
         src="/images/couple-bg.jpg"
         alt="Nisa Lutfita Sari dan M. Reyfaldi Virgiawan"
-        className="absolute inset-0 h-full w-full object-cover object-top"
+        className="absolute -top-[10%] left-0 h-[120%] w-full object-cover object-top will-change-transform"
       />
       <div
         className="absolute inset-0"
@@ -18,7 +28,10 @@ export function CoupleSection() {
         }}
       />
 
-      <div className="relative z-10 flex flex-col items-center">
+      <div
+        ref={contentRef}
+        className="relative z-10 flex flex-col items-center will-change-transform"
+      >
         <h2 className="font-script text-[36px] leading-tight text-[#f4f1ea]">
           Nisa Lutfita Sari
         </h2>
