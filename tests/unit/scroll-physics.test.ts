@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   computeFrameIndependentLerp,
   computeParallaxOffset,
+  computeSafeParallaxScale,
 } from "@/lib/scroll-physics";
 
 describe("computeFrameIndependentLerp", () => {
@@ -30,5 +31,17 @@ describe("computeParallaxOffset", () => {
     expect(computeParallaxOffset(0.5, 6)).toBe(0);
     expect(computeParallaxOffset(1, 6)).toBe(6);
     expect(computeParallaxOffset(1.8, 6)).toBe(6);
+  });
+});
+
+describe("computeSafeParallaxScale", () => {
+  it("returns uncropped scale 1 when bgRangePercent is 0", () => {
+    expect(computeSafeParallaxScale(0)).toBe(1);
+  });
+
+  it("computes symmetric safe bleed scale matching vertical parallax range", () => {
+    expect(computeSafeParallaxScale(2)).toBe(1.04);
+    expect(computeSafeParallaxScale(-2)).toBe(1.04);
+    expect(computeSafeParallaxScale(6)).toBe(1.12);
   });
 });

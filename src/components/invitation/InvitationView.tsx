@@ -13,6 +13,7 @@ import {
 import { CountdownSection } from "@/components/invitation/CountdownSection";
 import { StorySection } from "@/components/invitation/StorySection";
 import { GallerySection } from "@/components/invitation/GallerySection";
+import { MusicPlayer } from "@/components/invitation/MusicPlayer";
 import { DispocamModal } from "@/components/dispocam/DispocamModal";
 import { WallOfFameSection } from "@/components/wall/WallOfFameSection";
 import { WishesRsvpSection } from "@/components/wishes/WishesRsvpSection";
@@ -119,9 +120,7 @@ export function InvitationView({
             tokenInvalid={tokenInvalid}
           />
 
-          <RevealSection>
-            <QuoteSection />
-          </RevealSection>
+          <QuoteSection />
 
           <RevealSection>
             <CoupleSection />
@@ -185,6 +184,7 @@ export function InvitationView({
           </footer>
         </main>
       </div>
+      <MusicPlayer />
     </MotionConfig>
   );
 }

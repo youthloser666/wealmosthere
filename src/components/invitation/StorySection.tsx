@@ -4,21 +4,21 @@ import { useScrollParallax } from "@/lib/use-scroll-parallax";
 
 export function StorySection() {
   const { sectionRef, bgRef, contentRef } = useScrollParallax({
-    bgRangePercent: 6,
-    fgRangePx: 14,
+    bgRangePercent: 4,
+    fgRangePx: 22,
   });
 
   return (
     <section
       id="story"
       ref={sectionRef}
-      className="relative flex min-h-full flex-col justify-between overflow-hidden bg-[#070807] px-7 py-14 text-center"
+      className="relative flex min-h-[100dvh] aspect-[9/16] w-full flex-col justify-between overflow-hidden bg-[#070807] px-7 py-14 text-center"
     >
       <img
         ref={bgRef}
         src="/images/story-bg.jpg"
         alt="Nisa dan Reyfaldi tersenyum bersama"
-        className="absolute -top-[10%] left-0 h-[120%] w-full object-cover object-bottom will-change-transform"
+        className="absolute inset-0 h-full w-full object-cover object-bottom will-change-transform"
       />
       <div
         className="absolute inset-0"

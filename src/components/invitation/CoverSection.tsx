@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { ensureScrollTrigger, getInvitationScroller } from "@/lib/gsap-scroll";
+import { computeSafeParallaxScale } from "@/lib/scroll-physics";
 
 interface CoverSectionProps {
   guestName: string | null;
@@ -13,37 +14,49 @@ export function CoverSection({
   tokenInvalid = false,
 }: CoverSectionProps) {
   const trackRef = useRef<HTMLElement | null>(null);
+  const frameRef = useRef<HTMLDivElement | null>(null);
   const curtainRef = useRef<HTMLDivElement | null>(null);
   const photoRef = useRef<HTMLImageElement | null>(null);
   const displayName = guestName ?? "Invited Guest";
 
   useEffect(() => {
     const track = trackRef.current;
+    const frame = frameRef.current;
     const curtain = curtainRef.current;
     const photo = photoRef.current;
     if (!track || !curtain) return;
 
     const { gsap, ScrollTrigger } = ensureScrollTrigger();
     const scroller = getInvitationScroller();
+    const photoScale = computeSafeParallaxScale(3);
 
     const ctx = gsap.context(() => {
       const mm = gsap.matchMedia();
 
       mm.add("(prefers-reduced-motion: reduce)", () => {
         gsap.set(curtain, { yPercent: 100 });
+        if (frame) {
+          gsap.set(frame, { clearProps: "transform,opacity" });
+        }
+        if (photo) {
+          gsap.set(photo, { clearProps: "transform" });
+        }
         ScrollTrigger.create({
           trigger: track,
           scroller,
           start: "top top",
           end: "bottom bottom",
           onUpdate: (self) => {
-            gsap.set(curtain, { yPercent: self.progress >= 0.5 ? 0 : 100 });
+            gsap.set(curtain, { yPercent: self.progress >= 0.3 ? 0 : 100 });
           },
         });
       });
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         gsap.set(curtain, { yPercent: 100 });
+        if (frame) {
+          gsap.set(frame, { scale: 1, opacity: 1 });
+        }
 
         const tl = gsap.timeline({
           scrollTrigger: {
@@ -56,20 +69,31 @@ export function CoverSection({
           },
         });
 
-        // Subtle vertical parallax on the couple portrait while swiping Cover
+        // Bounded vertical parallax on couple portrait across cover-to-date reveal
         if (photo) {
           tl.fromTo(
             photo,
-            { yPercent: -4 },
-            { yPercent: 5, duration: 0.84, ease: "none" },
+            { yPercent: -3, scale: photoScale },
+            { yPercent: 3, scale: photoScale, duration: 0.5, ease: "none" },
             0
           );
         }
 
-        // Hold photo slightly -> bottom-to-top curtain reveal -> brief date hold
-        tl.to(curtain, { yPercent: 100, duration: 0.14, ease: "none" }, 0)
-          .to(curtain, { yPercent: 0, duration: 0.7, ease: "none" })
-          .to(curtain, { yPercent: 0, duration: 0.16, ease: "none" });
+        // 1. Portrait hold (0.00-0.08) -> 2. Date curtain rise (0.08-0.38)
+        // -> 3. Date hold (0.38-0.50) -> 4. Subtle pinned recess as With Love sweeps up (0.50-1.00)
+        tl.to(curtain, { yPercent: 100, duration: 0.08, ease: "none" }, 0)
+          .to(curtain, { yPercent: 0, duration: 0.3, ease: "none" })
+          .to(curtain, { yPercent: 0, duration: 0.12, ease: "none" });
+
+        if (frame) {
+          tl.to(
+            frame,
+            { scale: 0.96, opacity: 0.72, duration: 0.5, ease: "none" },
+            0.5
+          );
+        } else {
+          tl.to(curtain, { yPercent: 0, duration: 0.5, ease: "none" }, 0.5);
+        }
       });
     }, trackRef);
 
@@ -87,20 +111,19 @@ export function CoverSection({
     <section
       id="cover"
       ref={trackRef}
-      className="relative h-[215svh] w-full text-[#273e14]"
+      className="relative z-10 h-[300dvh] w-full text-[#273e14]"
       style={bgStyle}
     >
       <div
-        className="sticky top-0 flex h-full max-h-[100dvh] min-h-[100svh] w-full items-center justify-center overflow-hidden"
+        className="sticky top-0 flex h-[100dvh] max-h-full w-full items-center justify-center overflow-hidden"
         style={{
           ...bgStyle,
-          height: "100%",
-          maxHeight: "100dvh",
         }}
       >
         {/* Exact 9:16 coordinate frame matching COVER.png (1080x1920) */}
         <div
-          className="relative aspect-[9/16] max-h-full w-full"
+          ref={frameRef}
+          className="relative aspect-[9/16] max-h-full w-full will-change-transform"
           style={{
             WebkitMaskImage:
               "linear-gradient(to bottom, transparent 0%, black 2.5%, black 97.5%, transparent 100%)",
@@ -119,12 +142,12 @@ export function CoverSection({
               bottom: "25%",
             }}
           >
-            {/* Base Layer: Couple Portrait (COVER/FOTO 1.png) with subtle parallax */}
+            {/* Base Layer: Couple Portrait (COVER/FOTO 1.png) with bounded parallax */}
             <img
               ref={photoRef}
               src="/images/cover-couple.jpg"
               alt="Nisa dan Reyfaldi"
-              className="h-full w-full scale-110 object-cover object-center will-change-transform"
+              className="h-full w-full object-cover object-center will-change-transform"
             />
 
             {/* Curtain Layer: Rises bottom-to-top via GSAP ScrollTrigger */}

@@ -37,8 +37,8 @@ export function CountdownSection() {
   );
 
   const { sectionRef, bgRef, contentRef } = useScrollParallax({
-    bgRangePercent: 6,
-    fgRangePx: 14,
+    bgRangePercent: 5,
+    fgRangePx: 20,
   });
 
   useEffect(() => {
@@ -52,13 +52,13 @@ export function CountdownSection() {
     <section
       id="countdown"
       ref={sectionRef}
-      className="relative flex min-h-full flex-col items-center justify-center overflow-hidden bg-[#070807] px-7 py-16 text-center"
+      className="relative flex min-h-[100dvh] aspect-[9/16] w-full flex-col items-center justify-center overflow-hidden bg-[#070807] px-7 py-16 text-center"
     >
       <img
         ref={bgRef}
         src="/images/schedule-bg.jpg"
         alt="Latar belakang tropis"
-        className="absolute -top-[10%] left-0 h-[120%] w-full object-cover object-center opacity-70 will-change-transform"
+        className="absolute inset-0 h-full w-full object-cover object-center opacity-70 will-change-transform"
       />
       <div className="absolute inset-0 bg-black/55" />
 

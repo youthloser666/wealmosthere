@@ -23,3 +23,13 @@ export function computeParallaxOffset(
   const clamped = Math.min(1, Math.max(0, progress));
   return Number(((clamped * 2 - 1) * maxRange).toFixed(4));
 }
+
+/**
+ * Computes the minimum symmetric background scale factor required so vertical
+ * yPercent parallax travel never exposes empty edges or forces excess overscan crop.
+ */
+export function computeSafeParallaxScale(bgRangePercent: number): number {
+  const range = Math.abs(bgRangePercent);
+  if (range === 0) return 1;
+  return Number((1 + (range * 2) / 100).toFixed(4));
+}

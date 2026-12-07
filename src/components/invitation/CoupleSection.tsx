@@ -4,21 +4,21 @@ import { useScrollParallax } from "@/lib/use-scroll-parallax";
 
 export function CoupleSection() {
   const { sectionRef, bgRef, contentRef } = useScrollParallax({
-    bgRangePercent: 6,
-    fgRangePx: 14,
+    bgRangePercent: 4,
+    fgRangePx: 22,
   });
 
   return (
     <section
       id="couple"
       ref={sectionRef}
-      className="relative flex min-h-full flex-col justify-end overflow-hidden bg-[#070807] px-6 pb-16 pt-24 text-center"
+      className="relative flex min-h-[100dvh] aspect-[9/16] w-full flex-col justify-end overflow-hidden bg-[#070807] px-6 pb-16 pt-24 text-center"
     >
       <img
         ref={bgRef}
         src="/images/couple-bg.jpg"
         alt="Nisa Lutfita Sari dan M. Reyfaldi Virgiawan"
-        className="absolute -top-[10%] left-0 h-[120%] w-full object-cover object-top will-change-transform"
+        className="absolute inset-0 h-full w-full object-cover object-top will-change-transform"
       />
       <div
         className="absolute inset-0"
