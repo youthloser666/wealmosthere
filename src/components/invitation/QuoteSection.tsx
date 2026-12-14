@@ -7,13 +7,21 @@ import {
 } from "@/lib/curve-swipe";
 import { ensureScrollTrigger, getInvitationScroller } from "@/lib/gsap-scroll";
 import { useScrollParallax } from "@/lib/use-scroll-parallax";
+import { computeQuoteSnapTarget } from "@/lib/scroll-physics";
 
-export function QuoteSection() {
+interface QuoteSectionProps {
+  onRequestScrollTo?: (scrollTop: number) => void;
+}
+
+export function QuoteSection({ onRequestScrollTo }: QuoteSectionProps) {
   const { sectionRef, bgRef, contentRef } = useScrollParallax({
     bgRangePercent: 4,
     fgRangePx: 22,
   });
   const archPathRef = useRef<SVGPathElement | null>(null);
+  const lastDirectionRef = useRef(1);
+  const scrollCallbackRef = useRef(onRequestScrollTo);
+  scrollCallbackRef.current = onRequestScrollTo;
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -22,6 +30,25 @@ export function QuoteSection() {
 
     const { gsap, ScrollTrigger } = ensureScrollTrigger();
     const scroller = getInvitationScroller();
+    let isSnapping = false;
+    let triggerInstance: ScrollTrigger | null = null;
+
+    const handleScrollEnd = () => {
+      if (isSnapping || !triggerInstance || !scrollCallbackRef.current) return;
+      const target = computeQuoteSnapTarget({
+        progress: triggerInstance.progress,
+        startScrollTop: triggerInstance.start,
+        endScrollTop: triggerInstance.end,
+        lastDirection: lastDirectionRef.current,
+      });
+      if (target !== null) {
+        isSnapping = true;
+        scrollCallbackRef.current(target);
+        window.setTimeout(() => {
+          isSnapping = false;
+        }, 720);
+      }
+    };
 
     const ctx = gsap.context(() => {
       const mm = gsap.matchMedia();
@@ -33,7 +60,7 @@ export function QuoteSection() {
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         archPath.setAttribute("d", buildTopArchCapPath(0));
 
-        ScrollTrigger.create({
+        triggerInstance = ScrollTrigger.create({
           trigger: section,
           scroller,
           start: "top bottom",
@@ -41,14 +68,20 @@ export function QuoteSection() {
           scrub: true,
           invalidateOnRefresh: true,
           onUpdate: (self) => {
+            lastDirectionRef.current = self.direction;
             const curvature = computeArchCapCurvature(self.progress, false);
             archPath.setAttribute("d", buildTopArchCapPath(curvature));
           },
         });
+
+        ScrollTrigger.addEventListener("scrollEnd", handleScrollEnd);
       });
     }, sectionRef);
 
-    return () => ctx.revert();
+    return () => {
+      ScrollTrigger.removeEventListener("scrollEnd", handleScrollEnd);
+      ctx.revert();
+    };
   }, [sectionRef]);
 
   return (
@@ -96,7 +129,7 @@ export function QuoteSection() {
           With Love
         </h2>
 
-        <p className="mt-8 max-w-[330px] font-serif text-[16px] leading-[1.58] text-[#f4f1ea]/95">
+        <p className="mt-6 max-w-[305px] font-serif text-[13.5px] leading-[1.55] text-[#f4f1ea]/95">
           &ldquo;Di antara tanda-tanda (kebesaran)-Nya ialah bahwa Dia
           menciptakan pasangan-pasangan untukmu dari (jenis) dirimu sendiri agar
           kamu merasa tenteram kepadanya. Dia menjadikan di antaramu rasa cinta
@@ -104,7 +137,7 @@ export function QuoteSection() {
           terdapat tanda-tanda (kebesaran Allah) bagi kaum yang berpikir.&rdquo;
         </p>
 
-        <p className="mt-7 font-serif text-[17px] tracking-wide text-[#f4f1ea]/90">
+        <p className="mt-5 font-serif text-[14px] tracking-wide text-[#f4f1ea]/90">
           (Qs. Ar-Rum : 21)
         </p>
       </div>

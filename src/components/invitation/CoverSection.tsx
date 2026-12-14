@@ -7,11 +7,13 @@ import { computeSafeParallaxScale } from "@/lib/scroll-physics";
 interface CoverSectionProps {
   guestName: string | null;
   tokenInvalid?: boolean;
+  isOpened?: boolean;
 }
 
 export function CoverSection({
   guestName,
   tokenInvalid = false,
+  isOpened = true,
 }: CoverSectionProps) {
   const trackRef = useRef<HTMLElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
@@ -47,7 +49,7 @@ export function CoverSection({
           start: "top top",
           end: "bottom bottom",
           onUpdate: (self) => {
-            gsap.set(curtain, { yPercent: self.progress >= 0.3 ? 0 : 100 });
+            gsap.set(curtain, { yPercent: self.progress >= 0.25 ? 0 : 100 });
           },
         });
       });
@@ -55,7 +57,7 @@ export function CoverSection({
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         gsap.set(curtain, { yPercent: 100 });
         if (frame) {
-          gsap.set(frame, { scale: 1, opacity: 1 });
+          gsap.set(frame, { scale: 1, yPercent: 0, opacity: 1 });
         }
 
         const tl = gsap.timeline({
@@ -64,35 +66,42 @@ export function CoverSection({
             scroller,
             start: "top top",
             end: "bottom bottom",
-            scrub: 0.35,
+            scrub: true,
             invalidateOnRefresh: true,
           },
         });
 
-        // Bounded vertical parallax on couple portrait across cover-to-date reveal
+        // Bounded vertical parallax on couple portrait across portrait-to-date reveal
         if (photo) {
           tl.fromTo(
             photo,
             { yPercent: -3, scale: photoScale },
-            { yPercent: 3, scale: photoScale, duration: 0.5, ease: "none" },
+            { yPercent: 3, scale: photoScale, duration: 0.28, ease: "none" },
             0
           );
         }
 
-        // 1. Portrait hold (0.00-0.08) -> 2. Date curtain rise (0.08-0.38)
-        // -> 3. Date hold (0.38-0.50) -> 4. Subtle pinned recess as With Love sweeps up (0.50-1.00)
-        tl.to(curtain, { yPercent: 100, duration: 0.08, ease: "none" }, 0)
-          .to(curtain, { yPercent: 0, duration: 0.3, ease: "none" })
-          .to(curtain, { yPercent: 0, duration: 0.12, ease: "none" });
+        // 1. Portrait hold (0.00-0.04) -> 2. Green 17/01/27 finishes at top (0.04-0.28)
+        // -> 3. Full green date holds solidly at top (0.28-0.545) BEFORE With Love enters
+        // -> 4. Pinned Cover slowly recedes backward in depth behind rising With Love (0.545-1.00)
+        tl.to(curtain, { yPercent: 100, duration: 0.04, ease: "none" }, 0)
+          .to(curtain, { yPercent: 0, duration: 0.24, ease: "none" })
+          .to(curtain, { yPercent: 0, duration: 0.265, ease: "none" });
 
         if (frame) {
           tl.to(
             frame,
-            { scale: 0.96, opacity: 0.72, duration: 0.5, ease: "none" },
-            0.5
+            {
+              scale: 0.9,
+              yPercent: -6,
+              opacity: 0.35,
+              duration: 0.455,
+              ease: "none",
+            },
+            0.545
           );
         } else {
-          tl.to(curtain, { yPercent: 0, duration: 0.5, ease: "none" }, 0.5);
+          tl.to(curtain, { yPercent: 0, duration: 0.455, ease: "none" }, 0.545);
         }
       });
     }, trackRef);
@@ -111,7 +120,7 @@ export function CoverSection({
     <section
       id="cover"
       ref={trackRef}
-      className="relative z-10 h-[300dvh] w-full text-[#273e14]"
+      className="relative z-10 h-[320dvh] w-full text-[#273e14]"
       style={bgStyle}
     >
       <div
@@ -120,10 +129,16 @@ export function CoverSection({
           ...bgStyle,
         }}
       >
-        {/* Exact 9:16 coordinate frame matching COVER.png (1080x1920) */}
+        {/* Bottom-to-top entrance synchronized with Splash curtain opening */}
         <div
-          ref={frameRef}
-          className="relative aspect-[9/16] max-h-full w-full will-change-transform"
+          className={`flex h-full w-full items-center justify-center transition-all duration-700 delay-75 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:duration-0 ${
+            isOpened ? "translate-y-0 opacity-100" : "translate-y-14 opacity-0"
+          }`}
+        >
+          {/* Exact 9:16 @container frame matching COVER.png (1080x1920) */}
+          <div
+            ref={frameRef}
+            className="@container relative aspect-[9/16] max-h-full w-full will-change-transform"
           style={{
             WebkitMaskImage:
               "linear-gradient(to bottom, transparent 0%, black 2.5%, black 97.5%, transparent 100%)",
@@ -162,13 +177,13 @@ export function CoverSection({
                 className="absolute inset-0 h-full w-full object-cover"
               />
               <div className="relative z-10 flex flex-col items-center justify-center gap-2.5 select-none">
-                <span className="font-serif text-[clamp(42px,11.5vw,58px)] font-bold leading-none tracking-[0.06em]">
+                <span className="font-serif text-[clamp(36px,12.5cqw,54px)] font-bold leading-none tracking-[0.06em]">
                   17
                 </span>
-                <span className="font-serif text-[clamp(42px,11.5vw,58px)] font-bold leading-none tracking-[0.06em]">
+                <span className="font-serif text-[clamp(36px,12.5cqw,54px)] font-bold leading-none tracking-[0.06em]">
                   01
                 </span>
-                <span className="font-serif text-[clamp(42px,11.5vw,58px)] font-bold leading-none tracking-[0.06em]">
+                <span className="font-serif text-[clamp(36px,12.5cqw,54px)] font-bold leading-none tracking-[0.06em]">
                   27
                 </span>
               </div>
@@ -191,7 +206,7 @@ export function CoverSection({
               bottom: "91.2%",
             }}
           >
-            <span className="w-full truncate text-center font-serif text-[clamp(12px,3.5vw,16px)] leading-none text-[#1b2d0d]">
+            <span className="w-full truncate text-center font-serif text-[clamp(11px,3.4cqw,14px)] leading-none text-[#1b2d0d]">
               {displayName}
             </span>
           </div>
@@ -206,6 +221,7 @@ export function CoverSection({
               </span>
             </div>
           )}
+          </div>
         </div>
       </div>
     </section>

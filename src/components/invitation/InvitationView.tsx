@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Lenis from "lenis";
 import { MotionConfig, motion } from "framer-motion";
 import { CoverSection } from "@/components/invitation/CoverSection";
@@ -13,7 +13,11 @@ import {
 import { CountdownSection } from "@/components/invitation/CountdownSection";
 import { StorySection } from "@/components/invitation/StorySection";
 import { GallerySection } from "@/components/invitation/GallerySection";
-import { MusicPlayer } from "@/components/invitation/MusicPlayer";
+import {
+  MusicPlayer,
+  type MusicPlayerHandle,
+} from "@/components/invitation/MusicPlayer";
+import { SplashScreen } from "@/components/invitation/SplashScreen";
 import { DispocamModal } from "@/components/dispocam/DispocamModal";
 import { WallOfFameSection } from "@/components/wall/WallOfFameSection";
 import { WishesRsvpSection } from "@/components/wishes/WishesRsvpSection";
@@ -54,9 +58,13 @@ export function InvitationView({
   const [quotaLimit, setQuotaLimit] = useState(guest?.quotaLimit ?? 5);
   const [quotaUsed, setQuotaUsed] = useState(guest?.quotaUsed ?? 0);
   const [latestPhoto, setLatestPhoto] = useState<WallPhoto | null>(null);
+  const [isOpened, setIsOpened] = useState(false);
+  const [splashExited, setSplashExited] = useState(false);
 
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLElement | null>(null);
+  const lenisRef = useRef<Lenis | null>(null);
+  const musicPlayerRef = useRef<MusicPlayerHandle | null>(null);
 
   useEffect(() => {
     const scroller = scrollerRef.current;
@@ -86,6 +94,8 @@ export function InvitationView({
       prevent: (node) =>
         Boolean(node.closest("[data-lenis-prevent], [role='dialog']")),
     });
+    lenisRef.current = lenis;
+    lenis.stop();
 
     lenis.on("scroll", ScrollTrigger.update);
 
@@ -104,7 +114,32 @@ export function InvitationView({
       window.cancelAnimationFrame(rafId);
       gsap.ticker.remove(onTick);
       lenis.destroy();
+      lenisRef.current = null;
     };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpened) return;
+    lenisRef.current?.start();
+    const rafId = window.requestAnimationFrame(() => {
+      lenisRef.current?.resize();
+      ensureScrollTrigger().ScrollTrigger.refresh();
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [isOpened]);
+
+  const handleOpenInvitation = () => {
+    // Call audio play synchronously inside click stack for reliable autoplay
+    musicPlayerRef.current?.playFromUserGesture();
+    setIsOpened(true);
+  };
+
+  const handleRequestScrollTo = useCallback((scrollTop: number) => {
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(scrollTop, { duration: 0.65 });
+      return;
+    }
+    scrollerRef.current?.scrollTo({ top: scrollTop, behavior: "smooth" });
   }, []);
 
   return (
@@ -112,15 +147,20 @@ export function InvitationView({
       <div
         id={INVITATION_SCROLLER_ID}
         ref={scrollerRef}
-        className="h-full w-full overflow-y-auto overflow-x-clip overscroll-y-contain"
+        className={
+          isOpened
+            ? "h-full w-full overflow-y-auto overflow-x-clip overscroll-y-contain"
+            : "h-full w-full overflow-hidden"
+        }
       >
         <main ref={contentRef} className="w-full">
           <CoverSection
             guestName={guest?.displayName ?? null}
             tokenInvalid={tokenInvalid}
+            isOpened={isOpened}
           />
 
-          <QuoteSection />
+          <QuoteSection onRequestScrollTo={handleRequestScrollTo} />
 
           <RevealSection>
             <CoupleSection />
@@ -184,7 +224,14 @@ export function InvitationView({
           </footer>
         </main>
       </div>
-      <MusicPlayer />
+      {!splashExited && (
+        <SplashScreen
+          guestName={guest?.displayName ?? null}
+          onOpenInvitation={handleOpenInvitation}
+          onExited={() => setSplashExited(true)}
+        />
+      )}
+      <MusicPlayer ref={musicPlayerRef} />
     </MotionConfig>
   );
 }

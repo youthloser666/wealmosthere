@@ -36,7 +36,7 @@ export function StorySection() {
           Always, Us
         </h2>
 
-        <div className="mt-8 max-w-[335px] space-y-5 font-serif text-[15px] leading-[1.55] text-[#f4f1ea]/92">
+        <div className="mt-6 max-w-[305px] space-y-3.5 font-serif text-[13px] leading-[1.52] text-[#f4f1ea]/92">
           <p>
             Segalanya bermula pada tahun 2020, dari sebuah pertemuan sederhana
             di tempat kerja yang tak pernah kami sangka akan menjadi awal dari

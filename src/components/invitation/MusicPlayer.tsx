@@ -1,22 +1,40 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import { Disc3, VolumeX } from "lucide-react";
 import { toast } from "sonner";
 import {
   AUDIO_SRC,
+  DEFAULT_SOUND_ENABLED,
   TRACK_LABEL,
+  isMusicButtonActive,
+  resolveMusicToggleAction,
   resolveVisibilityTransition,
-  shouldUnlockOnFirstGesture,
+  shouldArmGestureUnlock,
   type MusicStatus,
 } from "@/lib/music-player";
 
-export function MusicPlayer() {
+export interface MusicPlayerHandle {
+  playFromUserGesture: () => void;
+}
+
+export const MusicPlayer = forwardRef<MusicPlayerHandle>(function MusicPlayer(
+  _,
+  ref
+) {
   const [status, setStatus] = useState<MusicStatus>("idle");
+  const [manualMuted, setManualMuted] = useState(!DEFAULT_SOUND_ENABLED);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const statusRef = useRef<MusicStatus>("idle");
-  const userInteractedRef = useRef(false);
+  const manualMutedRef = useRef(!DEFAULT_SOUND_ENABLED);
   const pausedByVisibilityRef = useRef(false);
 
   const syncStatus = useCallback((next: MusicStatus) => {
@@ -24,33 +42,67 @@ export function MusicPlayer() {
     setStatus(next);
   }, []);
 
-  const startPlayback = useCallback(async (): Promise<boolean> => {
+  const syncManualMuted = useCallback((muted: boolean) => {
+    manualMutedRef.current = muted;
+    setManualMuted(muted);
+  }, []);
+
+  const startPlayback = useCallback((): Promise<boolean> => {
     const audio = audioRef.current;
-    if (!audio || statusRef.current === "unavailable") return false;
+    if (!audio || statusRef.current === "unavailable") {
+      return Promise.resolve(false);
+    }
     try {
-      await audio.play();
+      // Invoke play() synchronously inside the caller's gesture stack for iOS/Chrome activation
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.then === "function") {
+        return playPromise
+          .then(() => {
+            syncStatus("playing");
+            return true;
+          })
+          .catch(() => {
+            if (audio.error) {
+              syncStatus("unavailable");
+            }
+            return false;
+          });
+      }
       syncStatus("playing");
-      return true;
+      return Promise.resolve(true);
     } catch {
       if (audio.error) {
         syncStatus("unavailable");
       }
-      return false;
+      return Promise.resolve(false);
     }
   }, [syncStatus]);
 
+  useImperativeHandle(
+    ref,
+    () => ({
+      playFromUserGesture: () => {
+        pausedByVisibilityRef.current = false;
+        syncManualMuted(false);
+        void startPlayback();
+      },
+    }),
+    [startPlayback, syncManualMuted]
+  );
+
   useEffect(() => {
-    let unlocked = false;
+    let detached = false;
+    let unlocking = false;
     const unlockEvents: Array<keyof WindowEventMap> = [
-      "pointerdown",
-      "touchstart",
+      "touchend",
+      "pointerup",
       "click",
       "keydown",
     ];
 
     const detachUnlockListeners = () => {
-      if (unlocked) return;
-      unlocked = true;
+      if (detached) return;
+      detached = true;
       for (const evt of unlockEvents) {
         window.removeEventListener(evt, handleFirstGesture);
       }
@@ -62,26 +114,34 @@ export function MusicPlayer() {
         return;
       }
       if (
-        !shouldUnlockOnFirstGesture(
-          statusRef.current,
-          userInteractedRef.current
-        )
+        !shouldArmGestureUnlock(statusRef.current, manualMutedRef.current)
       ) {
         detachUnlockListeners();
         return;
       }
-      detachUnlockListeners();
-      void startPlayback();
+      if (unlocking) return;
+      unlocking = true;
+
+      void startPlayback().then((started) => {
+        unlocking = false;
+        if (
+          started ||
+          !shouldArmGestureUnlock(statusRef.current, manualMutedRef.current)
+        ) {
+          detachUnlockListeners();
+        }
+      });
     };
 
     for (const evt of unlockEvents) {
       window.addEventListener(evt, handleFirstGesture, { passive: true });
     }
 
-    // Attempt muted-policy-exempt autoplay immediately if allowed by browser
-    void startPlayback().then((started) => {
-      if (started) detachUnlockListeners();
-    });
+    if (!manualMutedRef.current) {
+      void startPlayback().then((started) => {
+        if (started) detachUnlockListeners();
+      });
+    }
 
     const handleVisibilityChange = () => {
       const audio = audioRef.current;
@@ -98,7 +158,7 @@ export function MusicPlayer() {
       if (decision.action === "pause") {
         audio.pause();
         syncStatus("paused");
-      } else if (decision.action === "resume") {
+      } else if (decision.action === "resume" && !manualMutedRef.current) {
         void startPlayback();
       }
     };
@@ -112,31 +172,39 @@ export function MusicPlayer() {
     };
   }, [startPlayback, syncStatus]);
 
-  const handleToggle = useCallback(async () => {
-    userInteractedRef.current = true;
+  const handleToggle = useCallback(() => {
     pausedByVisibilityRef.current = false;
 
     const audio = audioRef.current;
     if (!audio) return;
 
-    if (statusRef.current === "unavailable") {
+    const action = resolveMusicToggleAction({
+      status: statusRef.current,
+      manualMuted: manualMutedRef.current,
+      audioPaused: audio.paused,
+    });
+
+    if (action === "unavailable") {
       toast.info("Audio latar belum tersedia di public/audio/always.mp3.");
       return;
     }
 
-    if (statusRef.current === "playing") {
+    if (action === "pause") {
+      syncManualMuted(true);
       audio.pause();
       syncStatus("paused");
       return;
     }
 
-    const started = await startPlayback();
-    if (!started && audio.error) {
-      toast.info("Audio latar belum tersedia di public/audio/always.mp3.");
-    }
-  }, [startPlayback, syncStatus]);
+    syncManualMuted(false);
+    void startPlayback().then((started) => {
+      if (!started && audio.error) {
+        toast.info("Audio latar belum tersedia di public/audio/always.mp3.");
+      }
+    });
+  }, [startPlayback, syncManualMuted, syncStatus]);
 
-  const isPlaying = status === "playing";
+  const isActive = isMusicButtonActive(status, manualMuted);
 
   return (
     <div
@@ -148,24 +216,24 @@ export function MusicPlayer() {
         ref={audioRef}
         src={AUDIO_SRC}
         loop
-        preload="metadata"
+        preload="auto"
         playsInline
         onError={() => syncStatus("unavailable")}
       />
 
       <button
         type="button"
-        onClick={() => void handleToggle()}
+        onClick={handleToggle}
         aria-label={
-          isPlaying
-            ? `Jeda musik latar (${TRACK_LABEL})`
-            : `Putar musik latar (${TRACK_LABEL})`
+          isActive
+            ? `Matikan musik latar (${TRACK_LABEL})`
+            : `Nyalakan musik latar (${TRACK_LABEL})`
         }
-        aria-pressed={isPlaying}
+        aria-pressed={isActive}
         title={TRACK_LABEL}
         className="flex h-11 w-11 items-center justify-center rounded-full border border-[#c59b4e]/60 bg-[#070807]/85 text-[#f0d891] shadow-[0_8px_24px_rgba(0,0,0,0.6)] backdrop-blur-sm transition-all hover:border-[#f0d891] active:scale-95"
       >
-        {isPlaying ? (
+        {isActive ? (
           <Disc3 className="h-5 w-5 motion-safe:animate-[spin_8s_linear_infinite]" />
         ) : (
           <VolumeX className="h-4 w-4 text-[#f4f1ea]/75" />
@@ -173,4 +241,4 @@ export function MusicPlayer() {
       </button>
     </div>
   );
-}
+});

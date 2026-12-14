@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   computeFrameIndependentLerp,
   computeParallaxOffset,
+  computeQuoteSnapTarget,
   computeSafeParallaxScale,
 } from "@/lib/scroll-physics";
 
@@ -43,5 +44,47 @@ describe("computeSafeParallaxScale", () => {
     expect(computeSafeParallaxScale(2)).toBe(1.04);
     expect(computeSafeParallaxScale(-2)).toBe(1.04);
     expect(computeSafeParallaxScale(6)).toBe(1.12);
+  });
+});
+
+describe("computeQuoteSnapTarget", () => {
+  it("snaps downward past mid-screen directly to top of With Love", () => {
+    expect(
+      computeQuoteSnapTarget({
+        progress: 0.45,
+        startScrollTop: 800,
+        endScrollTop: 1600,
+        lastDirection: 1,
+      })
+    ).toBe(1600);
+  });
+
+  it("does not snap before midpoint, when already docked, or while scrolling back up", () => {
+    expect(
+      computeQuoteSnapTarget({
+        progress: 0.3,
+        startScrollTop: 800,
+        endScrollTop: 1600,
+        lastDirection: 1,
+      })
+    ).toBeNull();
+
+    expect(
+      computeQuoteSnapTarget({
+        progress: 0.99,
+        startScrollTop: 800,
+        endScrollTop: 1600,
+        lastDirection: 1,
+      })
+    ).toBeNull();
+
+    expect(
+      computeQuoteSnapTarget({
+        progress: 0.6,
+        startScrollTop: 800,
+        endScrollTop: 1600,
+        lastDirection: -1,
+      })
+    ).toBeNull();
   });
 });

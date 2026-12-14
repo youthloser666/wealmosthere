@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Radio } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import type { DispocamPhotoRow, WallPhoto } from "@/lib/supabase/types";
 
@@ -100,11 +99,10 @@ export function WallOfFameSection({
       className="bg-[#070807] px-5 py-12 text-[#f4f1ea]"
     >
       <div className="mb-6 flex flex-col items-center text-center">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#c59b4e]/40 bg-[#131710] px-3 py-1 text-[10px] tracking-[0.2em] uppercase text-[#f0d891]">
-          <Radio className="h-3 w-3 text-emerald-400" />
-          Live Wall of Fame
-        </span>
-        <h2 className="mt-2 font-display-script text-[36px] leading-tight">
+        <p className="font-serif text-[11px] tracking-[0.26em] uppercase text-[#c59b4e]">
+          Wall Of Fame
+        </p>
+        <h2 className="mt-1 font-display-script text-[36px] leading-tight">
           Kenangan Tamu
         </h2>
       </div>

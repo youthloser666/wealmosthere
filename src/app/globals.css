@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 @theme inline {
+  --font-sans: var(--font-century), Georgia, "Times New Roman", serif;
   --font-serif: var(--font-century), Georgia, "Times New Roman", serif;
   --font-script: var(--font-waltus), cursive;
   --font-display-script: var(--font-tiranti), cursive;
@@ -42,6 +43,11 @@ body {
 #invitation-scroller {
   scroll-behavior: auto;
   -webkit-overflow-scrolling: touch;
+}
+
+.font-script,
+.font-display-script {
+  font-synthesis: none;
 }
 
 /* Tactile warm parchment paper texture matching Artboard 1 & 2 */

@@ -33,3 +33,36 @@ export function computeSafeParallaxScale(bgRangePercent: number): number {
   if (range === 0) return 1;
   return Number((1 + (range * 2) / 100).toFixed(4));
 }
+
+export interface QuoteSnapInput {
+  progress: number;
+  startScrollTop: number;
+  endScrollTop: number;
+  lastDirection: number;
+}
+
+/**
+ * Resolves automatic snap-to-top target when scrolling downward past mid-screen
+ * into "With Love", preventing stops mid-transition while leaving reverse scroll free.
+ */
+export function computeQuoteSnapTarget({
+  progress,
+  startScrollTop,
+  endScrollTop,
+  lastDirection,
+}: QuoteSnapInput): number | null {
+  if (
+    !Number.isFinite(progress) ||
+    !Number.isFinite(startScrollTop) ||
+    !Number.isFinite(endScrollTop) ||
+    endScrollTop <= startScrollTop
+  ) {
+    return null;
+  }
+
+  if (lastDirection >= 0 && progress >= 0.42 && progress < 0.98) {
+    return endScrollTop;
+  }
+
+  return null;
+}

@@ -1,14 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Images } from "lucide-react";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { ensureScrollTrigger, getInvitationScroller } from "@/lib/gsap-scroll";
 import {
   computePolaroidStackDepth,
@@ -24,15 +21,12 @@ const ALL_GALLERY_IMAGES = Array.from({ length: 15 }, (_, index) => {
   };
 });
 
-// 8 curated moments for the Polaroid Scroll Card Stack
-const STACK_INDICES = [0, 2, 4, 6, 8, 10, 12, 14];
-const STACK_IMAGES = STACK_INDICES.map((idx) => ALL_GALLERY_IMAGES[idx]);
+const STACK_IMAGES = ALL_GALLERY_IMAGES;
 
 export function GallerySection() {
   const trackRef = useRef<HTMLElement | null>(null);
   const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [activeSrc, setActiveSrc] = useState<string | null>(null);
-  const [allOpen, setAllOpen] = useState(false);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -125,7 +119,7 @@ export function GallerySection() {
     <section
       id="gallery"
       ref={trackRef}
-      className="relative h-[340svh] w-full bg-[#070807] text-[#f4f1ea] motion-reduce:h-auto motion-reduce:min-h-[100dvh]"
+      className="relative h-[520svh] w-full bg-[#070807] text-[#f4f1ea] motion-reduce:h-auto motion-reduce:min-h-[100dvh]"
     >
       <div className="sticky top-0 flex h-[100dvh] min-h-[100svh] w-full flex-col justify-between overflow-hidden bg-[#070807] px-5 py-8">
         <div className="text-center">
@@ -135,14 +129,11 @@ export function GallerySection() {
           <h2 className="mt-1 font-display-script text-[38px] leading-tight text-[#f4f1ea]">
             Our Gallery
           </h2>
-          <p className="mt-1 font-serif text-xs text-[#f4f1ea]/65">
-            Scroll perlahan untuk membuka tumpukan foto
-          </p>
         </div>
 
-        {/* Polaroid Scroll Card Stack Stage */}
+        {/* Polaroid Scroll Card Stack Stage (All 15 Photos) */}
         <div className="relative mx-auto my-2 flex w-full max-w-[300px] flex-1 items-center justify-center">
-          <div className="relative aspect-[3/4] max-h-[55svh] w-full">
+          <div className="relative aspect-[3/4] max-h-[58svh] w-full">
             {STACK_IMAGES.map((item, idx) => (
               <button
                 key={item.id}
@@ -173,50 +164,8 @@ export function GallerySection() {
           </div>
         </div>
 
-        <div className="flex justify-center">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setAllOpen(true)}
-            className="border-[#c59b4e]/55 text-[#f0d891]"
-          >
-            <Images className="h-4 w-4" />
-            Lihat Semua (15 Foto)
-          </Button>
-        </div>
+        <div className="h-4" />
       </div>
-
-      {/* Full 15-Photo Modal Grid */}
-      <Dialog open={allOpen} onOpenChange={setAllOpen}>
-        <DialogContent
-          data-lenis-prevent
-          className="max-h-[85svh] max-w-[405px] overflow-y-auto border-[#c59b4e]/45 bg-[#0a0d09]"
-        >
-          <DialogHeader>
-            <DialogTitle className="font-serif text-lg text-[#f0d891]">
-              Galeri Lengkap (15 Foto)
-            </DialogTitle>
-          </DialogHeader>
-          <div className="grid grid-cols-2 gap-2.5 pt-2">
-            {ALL_GALLERY_IMAGES.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveSrc(item.src)}
-                className="aspect-[3/4] overflow-hidden rounded-xl border border-[#c59b4e]/25 bg-[#121610]"
-              >
-                <img
-                  src={item.src}
-                  alt={item.alt}
-                  loading="lazy"
-                  className="h-full w-full object-cover"
-                />
-              </button>
-            ))}
-          </div>
-        </DialogContent>
-      </Dialog>
 
       {/* Single Photo Lightbox */}
       <Dialog

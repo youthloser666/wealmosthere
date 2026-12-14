@@ -12,18 +12,21 @@ const century = localFont({
   ],
   variable: "--font-century",
   display: "swap",
+  adjustFontFallback: false,
 });
 
 const waltus = localFont({
   src: [{ path: "../../public/fonts/Waltus.ttf", weight: "400", style: "normal" }],
   variable: "--font-waltus",
   display: "swap",
+  adjustFontFallback: false,
 });
 
 const tiranti = localFont({
   src: [{ path: "../../public/fonts/TirantiSolidLETPlain.ttf", weight: "400", style: "normal" }],
   variable: "--font-tiranti",
   display: "swap",
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
