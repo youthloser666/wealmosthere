@@ -24,7 +24,7 @@ export function StorySection() {
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(180deg, rgba(7,8,7,0.98) 0%, rgba(7,8,7,0.94) 56%, rgba(7,8,7,0.25) 82%, rgba(7,8,7,0.4) 100%)",
+            "linear-gradient(180deg, rgba(7,8,7,0.92) 0%, rgba(7,8,7,0.78) 42%, rgba(7,8,7,0.16) 60%, rgba(7,8,7,0) 74%, rgba(7,8,7,0) 100%)",
         }}
       />
 

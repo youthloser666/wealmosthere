@@ -4,8 +4,8 @@ import { useScrollParallax } from "@/lib/use-scroll-parallax";
 
 export function CoupleSection() {
   const { sectionRef, bgRef, contentRef } = useScrollParallax({
-    bgRangePercent: 4,
-    fgRangePx: 22,
+    bgRangePercent: 0,
+    fgRangePx: 24,
   });
 
   return (
@@ -18,13 +18,13 @@ export function CoupleSection() {
         ref={bgRef}
         src="/images/couple-bg.jpg"
         alt="Nisa Lutfita Sari dan M. Reyfaldi Virgiawan"
-        className="absolute inset-0 h-full w-full object-cover object-top will-change-transform"
+        className="absolute inset-0 h-full w-full object-cover object-top"
       />
       <div
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(180deg, rgba(7,8,7,0.12) 0%, rgba(7,8,7,0.45) 45%, rgba(7,8,7,0.95) 75%, rgba(7,8,7,1) 100%)",
+            "linear-gradient(180deg, rgba(7,8,7,0) 0%, rgba(7,8,7,0) 34%, rgba(7,8,7,0.42) 56%, rgba(7,8,7,0.92) 76%, rgba(7,8,7,1) 100%)",
         }}
       />
 

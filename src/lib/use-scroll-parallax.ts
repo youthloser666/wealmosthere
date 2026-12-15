@@ -6,11 +6,20 @@ import { computeSafeParallaxScale } from "@/lib/scroll-physics";
 
 interface UseScrollParallaxOptions {
   bgRangePercent?: number;
+  bgFromPercent?: number;
+  bgToPercent?: number;
+  bgTransformOrigin?: string;
   fgRangePx?: number;
 }
 
 export function useScrollParallax(options: UseScrollParallaxOptions = {}) {
-  const { bgRangePercent = 4, fgRangePx = 20 } = options;
+  const {
+    bgRangePercent = 4,
+    bgFromPercent,
+    bgToPercent,
+    bgTransformOrigin = "50% 50%",
+    fgRangePx = 20,
+  } = options;
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const bgRef = useRef<HTMLImageElement | null>(null);
@@ -23,19 +32,22 @@ export function useScrollParallax(options: UseScrollParallaxOptions = {}) {
 
     const { gsap } = ensureScrollTrigger();
     const scroller = getInvitationScroller();
+    const fromY = bgFromPercent ?? -bgRangePercent;
+    const toY = bgToPercent ?? bgRangePercent;
     const safeScale = computeSafeParallaxScale(bgRangePercent);
 
     const ctx = gsap.context(() => {
       const mm = gsap.matchMedia();
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        if (bgRangePercent !== 0) {
+        if (fromY !== 0 || toY !== 0) {
           gsap.fromTo(
             bg,
-            { yPercent: -bgRangePercent, scale: safeScale },
+            { yPercent: fromY, scale: safeScale, transformOrigin: bgTransformOrigin },
             {
-              yPercent: bgRangePercent,
+              yPercent: toY,
               scale: safeScale,
+              transformOrigin: bgTransformOrigin,
               ease: "none",
               scrollTrigger: {
                 trigger: section,
@@ -73,7 +85,7 @@ export function useScrollParallax(options: UseScrollParallaxOptions = {}) {
     }, sectionRef);
 
     return () => ctx.revert();
-  }, [bgRangePercent, fgRangePx]);
+  }, [bgFromPercent, bgRangePercent, bgToPercent, bgTransformOrigin, fgRangePx]);
 
   return { sectionRef, bgRef, contentRef };
 }

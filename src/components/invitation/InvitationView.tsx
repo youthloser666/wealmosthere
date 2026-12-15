@@ -162,9 +162,7 @@ export function InvitationView({
 
           <QuoteSection onRequestScrollTo={handleRequestScrollTo} />
 
-          <RevealSection>
-            <CoupleSection />
-          </RevealSection>
+          <CoupleSection />
 
           <RevealSection>
             <AkadSection />

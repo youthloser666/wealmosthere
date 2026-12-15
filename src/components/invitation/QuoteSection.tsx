@@ -116,7 +116,7 @@ export function QuoteSection({ onRequestScrollTo }: QuoteSectionProps) {
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(180deg, rgba(7,8,7,0.98) 0%, rgba(7,8,7,0.92) 48%, rgba(7,8,7,0.28) 78%, rgba(7,8,7,0.35) 100%)",
+              "linear-gradient(180deg, rgba(7,8,7,0.92) 0%, rgba(7,8,7,0.78) 32%, rgba(7,8,7,0.18) 54%, rgba(7,8,7,0) 68%, rgba(7,8,7,0) 100%)",
           }}
         />
       </div>
