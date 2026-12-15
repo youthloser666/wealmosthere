@@ -12,8 +12,8 @@ interface EventOvalSectionProps {
 
 function EventOvalSection({ id, title, timeLabel }: EventOvalSectionProps) {
   const { sectionRef, bgRef, contentRef } = useScrollParallax({
-    bgRangePercent: 5,
-    fgRangePx: 20,
+    bgRangePercent: 6,
+    fgRangePx: 28,
   });
 
   return (

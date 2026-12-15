@@ -2,7 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import { ensureScrollTrigger, getInvitationScroller } from "@/lib/gsap-scroll";
-import { computeSafeParallaxScale } from "@/lib/scroll-physics";
+import {
+  computeSafeParallaxScale,
+  LUXURY_SCROLL_PACING,
+} from "@/lib/scroll-physics";
 
 interface UseScrollParallaxOptions {
   bgRangePercent?: number;
@@ -57,7 +60,7 @@ export function useScrollParallax(options: UseScrollParallaxOptions = {}) {
             scroller,
             start: "top bottom",
             end: "bottom top",
-            scrub: true,
+            scrub: LUXURY_SCROLL_PACING.parallaxScrubSec,
             invalidateOnRefresh: true,
           },
         });

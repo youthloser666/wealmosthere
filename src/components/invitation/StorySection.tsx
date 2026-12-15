@@ -4,8 +4,8 @@ import { useScrollParallax } from "@/lib/use-scroll-parallax";
 
 export function StorySection() {
   const { sectionRef, bgRef, contentRef } = useScrollParallax({
-    bgRangePercent: 4,
-    fgRangePx: 22,
+    bgRangePercent: 5,
+    fgRangePx: 30,
   });
 
   return (

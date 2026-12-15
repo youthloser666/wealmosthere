@@ -5,7 +5,7 @@ import { useScrollParallax } from "@/lib/use-scroll-parallax";
 export function CoupleSection() {
   const { sectionRef, bgRef, contentRef } = useScrollParallax({
     bgRangePercent: 0,
-    fgRangePx: 24,
+    fgRangePx: 32,
   });
 
   return (

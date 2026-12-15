@@ -7,7 +7,10 @@ import {
 } from "@/lib/curve-swipe";
 import { ensureScrollTrigger, getInvitationScroller } from "@/lib/gsap-scroll";
 import { useScrollParallax } from "@/lib/use-scroll-parallax";
-import { computeQuoteSnapTarget } from "@/lib/scroll-physics";
+import {
+  computeQuoteSnapTarget,
+  LUXURY_SCROLL_PACING,
+} from "@/lib/scroll-physics";
 
 interface QuoteSectionProps {
   onRequestScrollTo?: (scrollTop: number) => void;
@@ -15,8 +18,8 @@ interface QuoteSectionProps {
 
 export function QuoteSection({ onRequestScrollTo }: QuoteSectionProps) {
   const { sectionRef, bgRef, contentRef } = useScrollParallax({
-    bgRangePercent: 4,
-    fgRangePx: 22,
+    bgRangePercent: 5,
+    fgRangePx: 30,
   });
   const archPathRef = useRef<SVGPathElement | null>(null);
   const lastDirectionRef = useRef(1);
@@ -46,7 +49,7 @@ export function QuoteSection({ onRequestScrollTo }: QuoteSectionProps) {
         scrollCallbackRef.current(target);
         window.setTimeout(() => {
           isSnapping = false;
-        }, 720);
+        }, 1120);
       }
     };
 
@@ -61,16 +64,23 @@ export function QuoteSection({ onRequestScrollTo }: QuoteSectionProps) {
         archPath.setAttribute("d", buildTopArchCapPath(0));
         let lastCurvature = 0;
 
-        triggerInstance = ScrollTrigger.create({
-          trigger: section,
-          scroller,
-          start: "top bottom",
-          end: "top top",
-          scrub: true,
-          invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            lastDirectionRef.current = self.direction;
-            const curvature = computeArchCapCurvature(self.progress, false);
+        const archProxy = { progress: 0 };
+        const archTween = gsap.to(archProxy, {
+          progress: 1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: section,
+            scroller,
+            start: "top bottom",
+            end: "top top",
+            scrub: LUXURY_SCROLL_PACING.quoteArchScrubSec,
+            invalidateOnRefresh: true,
+            onUpdate: (self) => {
+              lastDirectionRef.current = self.direction;
+            },
+          },
+          onUpdate: () => {
+            const curvature = computeArchCapCurvature(archProxy.progress, false);
             if (
               Math.abs(curvature - lastCurvature) >= 0.002 ||
               (curvature === 0 && lastCurvature !== 0)
@@ -80,6 +90,7 @@ export function QuoteSection({ onRequestScrollTo }: QuoteSectionProps) {
             }
           },
         });
+        triggerInstance = archTween.scrollTrigger ?? null;
 
         ScrollTrigger.addEventListener("scrollEnd", handleScrollEnd);
       });

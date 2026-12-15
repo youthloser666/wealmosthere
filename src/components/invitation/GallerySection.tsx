@@ -12,6 +12,7 @@ import {
   computePolaroidStackDepth,
   getPolaroidCardRotation,
 } from "@/lib/cover-scroll";
+import { LUXURY_SCROLL_PACING } from "@/lib/scroll-physics";
 
 const ALL_GALLERY_IMAGES = Array.from({ length: 15 }, (_, index) => {
   const num = String(index + 1).padStart(2, "0");
@@ -60,7 +61,7 @@ export function GallerySection() {
             scroller,
             start: "top top",
             end: "bottom bottom",
-            scrub: 0.45,
+            scrub: LUXURY_SCROLL_PACING.galleryScrubSec,
             invalidateOnRefresh: true,
           },
         });
@@ -128,7 +129,7 @@ export function GallerySection() {
     <section
       id="gallery"
       ref={trackRef}
-      className="relative h-[520svh] w-full bg-[#070807] text-[#f4f1ea] motion-reduce:h-auto motion-reduce:min-h-[100dvh]"
+      className="relative h-[720svh] w-full bg-[#070807] text-[#f4f1ea] motion-reduce:h-auto motion-reduce:min-h-[100dvh]"
     >
       <div className="sticky top-0 flex h-[100dvh] min-h-[100svh] w-full flex-col justify-between overflow-hidden bg-[#070807] px-5 py-8">
         <div className="text-center">

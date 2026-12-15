@@ -2,7 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import { ensureScrollTrigger, getInvitationScroller } from "@/lib/gsap-scroll";
-import { computeSafeParallaxScale } from "@/lib/scroll-physics";
+import {
+  computeSafeParallaxScale,
+  LUXURY_SCROLL_PACING,
+} from "@/lib/scroll-physics";
 
 interface CoverSectionProps {
   guestName: string | null;
@@ -66,7 +69,7 @@ export function CoverSection({
             scroller,
             start: "top top",
             end: "bottom bottom",
-            scrub: true,
+            scrub: LUXURY_SCROLL_PACING.coverScrubSec,
             invalidateOnRefresh: true,
           },
         });
@@ -76,17 +79,17 @@ export function CoverSection({
           tl.fromTo(
             photo,
             { yPercent: -3, scale: photoScale },
-            { yPercent: 3, scale: photoScale, duration: 0.28, ease: "none" },
+            { yPercent: 3, scale: photoScale, duration: 0.38, ease: "none" },
             0
           );
         }
 
-        // 1. Portrait hold (0.00-0.04) -> 2. Green 17/01/27 finishes at top (0.04-0.28)
-        // -> 3. Full green date holds solidly at top (0.28-0.545) BEFORE With Love enters
-        // -> 4. Pinned Cover slowly recedes backward in depth behind rising With Love (0.545-1.00)
-        tl.to(curtain, { yPercent: 100, duration: 0.04, ease: "none" }, 0)
-          .to(curtain, { yPercent: 0, duration: 0.24, ease: "none" })
-          .to(curtain, { yPercent: 0, duration: 0.265, ease: "none" });
+        // 1. Portrait hold (0.00-0.05) -> 2. Green 17/01/27 finishes at top (0.05-0.38)
+        // -> 3. Full green date holds solidly at top (0.38-0.643) BEFORE With Love enters
+        // -> 4. Pinned Cover slowly recedes backward in depth behind rising With Love (0.643-1.00)
+        tl.to(curtain, { yPercent: 100, duration: 0.05, ease: "none" }, 0)
+          .to(curtain, { yPercent: 0, duration: 0.33, ease: "none" })
+          .to(curtain, { yPercent: 0, duration: 0.263, ease: "none" });
 
         if (frame) {
           tl.to(
@@ -95,13 +98,13 @@ export function CoverSection({
               scale: 0.9,
               yPercent: -6,
               opacity: 0.35,
-              duration: 0.455,
+              duration: 0.357,
               ease: "none",
             },
-            0.545
+            0.643
           );
         } else {
-          tl.to(curtain, { yPercent: 0, duration: 0.455, ease: "none" }, 0.545);
+          tl.to(curtain, { yPercent: 0, duration: 0.357, ease: "none" }, 0.643);
         }
       });
     }, trackRef);
@@ -120,7 +123,7 @@ export function CoverSection({
     <section
       id="cover"
       ref={trackRef}
-      className="relative z-10 h-[320dvh] w-full bg-[#d7cebd] text-[#273e14]"
+      className="relative z-10 h-[380dvh] w-full bg-[#d7cebd] text-[#273e14]"
     >
       <div
         className="sticky top-0 flex h-[100dvh] max-h-full w-full items-center justify-center overflow-hidden"

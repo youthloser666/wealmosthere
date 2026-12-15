@@ -25,6 +25,7 @@ import {
   ensureScrollTrigger,
   INVITATION_SCROLLER_ID,
 } from "@/lib/gsap-scroll";
+import { LUXURY_SCROLL_PACING } from "@/lib/scroll-physics";
 import type { GuestProfile, WallPhoto, WishEntry } from "@/lib/supabase/types";
 
 interface InvitationViewProps {
@@ -38,10 +39,13 @@ interface InvitationViewProps {
 function RevealSection({ children }: { children: React.ReactNode }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 18 }}
+      initial={{ opacity: 0, y: 26 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{
+        duration: LUXURY_SCROLL_PACING.revealDurationSec,
+        ease: [0.22, 1, 0.36, 1],
+      }}
     >
       {children}
     </motion.div>
@@ -87,7 +91,8 @@ export function InvitationView({
     const lenis = new Lenis({
       wrapper: scroller,
       content,
-      lerp: 0.1,
+      lerp: LUXURY_SCROLL_PACING.desktopLerp,
+      wheelMultiplier: LUXURY_SCROLL_PACING.desktopWheelMultiplier,
       smoothWheel: true,
       syncTouch: false,
       prevent: (node) =>
@@ -138,7 +143,10 @@ export function InvitationView({
 
   const handleRequestScrollTo = useCallback((scrollTop: number) => {
     if (lenisRef.current) {
-      lenisRef.current.scrollTo(scrollTop, { duration: 0.65 });
+      lenisRef.current.scrollTo(scrollTop, {
+        duration: LUXURY_SCROLL_PACING.quoteSnapDurationSec,
+        easing: (t) => 1 - Math.pow(1 - t, 3),
+      });
       return;
     }
     scrollerRef.current?.scrollTo({ top: scrollTop, behavior: "smooth" });

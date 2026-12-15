@@ -4,6 +4,7 @@ import {
   computeParallaxOffset,
   computeQuoteSnapTarget,
   computeSafeParallaxScale,
+  LUXURY_SCROLL_PACING,
 } from "@/lib/scroll-physics";
 
 describe("computeFrameIndependentLerp", () => {
@@ -86,5 +87,35 @@ describe("computeQuoteSnapTarget", () => {
         lastDirection: -1,
       })
     ).toBeNull();
+  });
+});
+
+describe("LUXURY_SCROLL_PACING", () => {
+  it("calibrates calmer desktop Lenis inertia and wheel step multiplier", () => {
+    expect(LUXURY_SCROLL_PACING.desktopLerp).toBeGreaterThan(0.02);
+    expect(LUXURY_SCROLL_PACING.desktopLerp).toBeLessThan(0.1);
+    expect(LUXURY_SCROLL_PACING.desktopWheelMultiplier).toBeGreaterThan(0.4);
+    expect(LUXURY_SCROLL_PACING.desktopWheelMultiplier).toBeLessThan(1);
+  });
+
+  it("keeps numeric GSAP scrub damping and entrance durations within luxury bounds", () => {
+    const scrubs = [
+      LUXURY_SCROLL_PACING.coverScrubSec,
+      LUXURY_SCROLL_PACING.quoteArchScrubSec,
+      LUXURY_SCROLL_PACING.parallaxScrubSec,
+      LUXURY_SCROLL_PACING.galleryScrubSec,
+    ];
+    for (const scrubSec of scrubs) {
+      expect(scrubSec).toBeGreaterThanOrEqual(0.7);
+      expect(scrubSec).toBeLessThanOrEqual(1.5);
+    }
+
+    expect(LUXURY_SCROLL_PACING.quoteSnapDurationSec).toBeGreaterThanOrEqual(
+      0.8
+    );
+    expect(LUXURY_SCROLL_PACING.quoteSnapDurationSec).toBeLessThanOrEqual(1.3);
+
+    expect(LUXURY_SCROLL_PACING.revealDurationSec).toBeGreaterThanOrEqual(0.7);
+    expect(LUXURY_SCROLL_PACING.revealDurationSec).toBeLessThanOrEqual(1.2);
   });
 });

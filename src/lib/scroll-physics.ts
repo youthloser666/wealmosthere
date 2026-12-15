@@ -1,4 +1,19 @@
 /**
+ * Luxury cinematic scroll calibration constants synchronized with slower ballad
+ * pacing while preserving native mobile hardware touch physics (syncTouch: false).
+ */
+export const LUXURY_SCROLL_PACING = {
+  desktopLerp: 0.055,
+  desktopWheelMultiplier: 0.65,
+  coverScrubSec: 0.95,
+  quoteArchScrubSec: 0.9,
+  parallaxScrubSec: 1.05,
+  galleryScrubSec: 1.15,
+  quoteSnapDurationSec: 1.05,
+  revealDurationSec: 0.95,
+} as const;
+
+/**
  * Computes a frame-rate-independent exponential smoothing factor from elapsed dtMs,
  * calibrated against a baseline 60Hz (16.667ms) lerp factor so 60Hz, 90Hz, and
  * 120Hz+ displays produce uniform inertial deceleration.
