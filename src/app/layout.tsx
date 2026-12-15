@@ -38,6 +38,8 @@ const SITE_BASE_URL = normalizePublicBaseUrl(
     "http://localhost:3000"
 );
 
+const OG_IMAGE_URL = `${SITE_BASE_URL}/images/og-preview.jpg`;
+
 const DEFAULT_DESCRIPTION =
   "Undangan Pernikahan Nisa Lutfita Sari & M. Reyfaldi Virgiawan • Minggu, 17 Januari 2027 • Joglo Nokerto, Magelang.";
 
@@ -48,12 +50,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "id_ID",
+    url: SITE_BASE_URL,
     siteName: "Nisa & Reyfaldi — The Wedding",
     title: "Nisa & Reyfaldi — The Wedding",
     description: DEFAULT_DESCRIPTION,
     images: [
       {
-        url: "/images/og-preview.jpg",
+        url: OG_IMAGE_URL,
+        secureUrl: OG_IMAGE_URL,
         width: 1200,
         height: 630,
         type: "image/jpeg",
@@ -65,7 +69,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Nisa & Reyfaldi — The Wedding",
     description: DEFAULT_DESCRIPTION,
-    images: ["/images/og-preview.jpg"],
+    images: [OG_IMAGE_URL],
   },
 };
 
