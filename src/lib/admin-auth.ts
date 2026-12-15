@@ -1,5 +1,7 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
+import { isSupabaseConfigured } from "@/lib/supabase/server";
 
 export const ADMIN_COOKIE_NAME = "wealmosthere_admin";
 const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
@@ -65,4 +67,46 @@ export async function isAdminAuthenticated(): Promise<boolean> {
   const store = await cookies();
   const cookie = store.get(ADMIN_COOKIE_NAME)?.value;
   return verifyAdminSessionToken(cookie);
+}
+
+export async function requireAdminApiAccess(): Promise<
+  { ok: true } | { ok: false; response: NextResponse }
+> {
+  if (!(await isAdminAuthenticated())) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: { code: "UNAUTHORIZED", message: "Sesi admin tidak valid." } },
+        { status: 401 }
+      ),
+    };
+  }
+
+  if (!isSupabaseConfigured()) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: { code: "INTERNAL_ERROR", message: "Database belum dikonfigurasi." } },
+        { status: 503 }
+      ),
+    };
+  }
+
+  return { ok: true };
+}
+
+export function resolveInviteBaseUrl(request?: Request): string {
+  const configured =
+    process.env.PUBLIC_INVITE_BASE_URL ?? process.env.NEXT_PUBLIC_APP_URL;
+  if (configured?.trim()) {
+    return configured.trim().replace(/\/$/, "");
+  }
+  if (request?.url) {
+    try {
+      return new URL(request.url).origin.replace(/\/$/, "");
+    } catch {
+      // Fallback below
+    }
+  }
+  return "http://localhost:3000";
 }

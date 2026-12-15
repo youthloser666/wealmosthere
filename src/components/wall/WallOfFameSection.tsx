@@ -79,6 +79,20 @@ export function WallOfFameSection({
           }
         }
       )
+      .on(
+        "postgres_changes",
+        {
+          event: "DELETE",
+          schema: "public",
+          table: "dispocam_photos",
+        },
+        (payload) => {
+          const oldRow = payload.old as { id?: string } | null;
+          if (oldRow?.id) {
+            setPhotos((prev) => prev.filter((item) => item.id !== oldRow.id));
+          }
+        }
+      )
       .on("broadcast", { event: "photo_visibility" }, ({ payload }) => {
         const data = payload as { id?: string; isVisible?: boolean };
         if (!data.id) return;

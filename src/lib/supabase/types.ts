@@ -65,3 +65,55 @@ export interface GuestWishRow {
   attending_count: number;
   created_at: string;
 }
+
+export interface AdminSummary {
+  totalGuests: number;
+  waSentCount: number;
+  rsvpHadirCount: number;
+  totalAttendingHeadcount: number;
+  totalWishes: number;
+  totalPhotos: number;
+  hiddenPhotos: number;
+}
+
+export interface AdminGuest {
+  id: string;
+  displayName: string;
+  phoneNormalized: string;
+  groupLabel: string | null;
+  inviteToken: string;
+  quotaLimit: number;
+  quotaUsed: number;
+  rsvpStatus: RsvpStatus;
+  attendingCount: number;
+  waStatus: WaStatus;
+  waSentAt: string | null;
+}
+
+export interface AdminPhoto {
+  id: string;
+  uploaderName: string;
+  secureUrl: string;
+  caption: string | null;
+  isVisible: boolean;
+  bytes: number;
+  createdAt: string;
+}
+
+export interface AdminWish {
+  id: string;
+  guestId: string;
+  authorName: string;
+  message: string;
+  rsvpStatus: "hadir" | "tidak_hadir";
+  attendingCount: number;
+  createdAt: string;
+}
+
+export interface CsvImportResult {
+  totalRows: number;
+  created: number;
+  updated: number;
+  failed: number;
+  errors: Array<{ row: number; reason: string }>;
+}

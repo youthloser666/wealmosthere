@@ -1,42 +1,49 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Eye, EyeOff, Lock, RefreshCw } from "lucide-react";
+import { useCallback, useMemo, useState, useEffect } from "react";
+import {
+  Download,
+  FileSpreadsheet,
+  Lock,
+  LogOut,
+  Plus,
+  RefreshCw,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { GuestFormDialog } from "@/components/admin/GuestFormDialog";
+import { CsvImportDialog } from "@/components/admin/CsvImportDialog";
+import { GuestManagerTab } from "@/components/admin/GuestManagerTab";
+import { PhotoModerationTab } from "@/components/admin/PhotoModerationTab";
+import { WishModerationTab } from "@/components/admin/WishModerationTab";
+import type {
+  AdminGuest,
+  AdminPhoto,
+  AdminSummary,
+  AdminWish,
+} from "@/lib/supabase/types";
 
-interface AdminSummary {
-  totalGuests: number;
-  waSentCount: number;
-  rsvpHadirCount: number;
-  totalAttendingHeadcount: number;
-  totalPhotos: number;
-  hiddenPhotos: number;
-}
+type AdminTab = "guests" | "photos" | "wishes";
 
-interface AdminGuest {
-  id: string;
-  displayName: string;
-  groupLabel: string | null;
-  inviteToken: string;
-  quotaLimit: number;
-  quotaUsed: number;
-  rsvpStatus: string;
-  attendingCount: number;
-  waStatus: string;
-}
-
-interface AdminPhoto {
-  id: string;
-  uploaderName: string;
-  secureUrl: string;
-  caption: string | null;
-  isVisible: boolean;
-  bytes: number;
-  createdAt: string;
+function computeSummary(
+  guests: AdminGuest[],
+  photos: AdminPhoto[],
+  wishes: AdminWish[]
+): AdminSummary {
+  return {
+    totalGuests: guests.length,
+    waSentCount: guests.filter((g) => g.waStatus === "sent").length,
+    rsvpHadirCount: guests.filter((g) => g.rsvpStatus === "hadir").length,
+    totalAttendingHeadcount: guests.reduce(
+      (sum, g) => sum + (g.rsvpStatus === "hadir" ? g.attendingCount : 0),
+      0
+    ),
+    totalWishes: wishes.length,
+    totalPhotos: photos.length,
+    hiddenPhotos: photos.filter((p) => !p.isVisible).length,
+  };
 }
 
 export function AdminDashboard({
@@ -47,9 +54,21 @@ export function AdminDashboard({
   const [authenticated, setAuthenticated] = useState(initiallyAuthenticated);
   const [pin, setPin] = useState("");
   const [loading, setLoading] = useState(false);
-  const [summary, setSummary] = useState<AdminSummary | null>(null);
+  const [activeTab, setActiveTab] = useState<AdminTab>("guests");
+
+  const [inviteBaseUrl, setInviteBaseUrl] = useState("");
   const [guests, setGuests] = useState<AdminGuest[]>([]);
   const [photos, setPhotos] = useState<AdminPhoto[]>([]);
+  const [wishes, setWishes] = useState<AdminWish[]>([]);
+
+  const [guestDialogOpen, setGuestDialogOpen] = useState(false);
+  const [editingGuest, setEditingGuest] = useState<AdminGuest | null>(null);
+  const [csvImportOpen, setCsvImportOpen] = useState(false);
+
+  const summary = useMemo(
+    () => computeSummary(guests, photos, wishes),
+    [guests, photos, wishes]
+  );
 
   const loadOverview = useCallback(async () => {
     setLoading(true);
@@ -63,9 +82,10 @@ export function AdminDashboard({
       if (!res.ok) {
         throw new Error(json.error?.message ?? "Gagal memuat data.");
       }
-      setSummary(json.summary);
+      setInviteBaseUrl(json.inviteBaseUrl ?? "");
       setGuests(json.guests ?? []);
       setPhotos(json.photos ?? []);
+      setWishes(json.wishes ?? []);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Gagal memuat data admin.");
     } finally {
@@ -102,34 +122,32 @@ export function AdminDashboard({
     }
   };
 
-  const togglePhotoVisibility = async (photo: AdminPhoto) => {
-    const nextVisible = !photo.isVisible;
+  const handleLogout = async () => {
     try {
-      const res = await fetch(`/api/admin/photos/${photo.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isVisible: nextVisible }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json.error?.message ?? "Gagal mengubah status foto.");
-      }
-      setPhotos((prev) =>
-        prev.map((p) => (p.id === photo.id ? { ...p, isVisible: nextVisible } : p))
-      );
-      setSummary((prev) =>
-        prev
-          ? {
-              ...prev,
-              hiddenPhotos: prev.hiddenPhotos + (nextVisible ? -1 : 1),
-            }
-          : prev
-      );
-      toast.success(
-        nextVisible ? "Foto ditampilkan kembali." : "Foto disembunyikan dari Wall of Fame."
-      );
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gagal mengubah visibilitas.");
+      await fetch("/api/admin/logout", { method: "POST" });
+    } finally {
+      setAuthenticated(false);
+      setGuests([]);
+      setPhotos([]);
+      setWishes([]);
+      toast.success("Sesi admin diakhiri.");
+    }
+  };
+
+  const handleGuestSaved = (saved: AdminGuest, mode: "create" | "edit") => {
+    if (mode === "create") {
+      setGuests((prev) => [saved, ...prev]);
+    } else {
+      setGuests((prev) => prev.map((g) => (g.id === saved.id ? saved : g)));
+    }
+  };
+
+  const handleGuestDeleted = (deletedId: string, removedPhotoIds: string[]) => {
+    const removedSet = new Set(removedPhotoIds);
+    setGuests((prev) => prev.filter((g) => g.id !== deletedId));
+    setWishes((prev) => prev.filter((w) => w.guestId !== deletedId));
+    if (removedSet.size > 0) {
+      setPhotos((prev) => prev.filter((p) => !removedSet.has(p.id)));
     }
   };
 
@@ -168,152 +186,192 @@ export function AdminDashboard({
   }
 
   return (
-    <main className="h-full space-y-6 overflow-y-auto bg-[#070807] px-5 py-8 text-[#f4f1ea]">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-[11px] tracking-[0.2em] uppercase text-[#c59b4e]">
+    <main className="h-full space-y-5 overflow-y-auto bg-[#070807] px-4 py-6 text-[#f4f1ea]">
+      {/* Header & Session Controls */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[10px] tracking-[0.22em] uppercase text-[#c59b4e]">
             HOST PANEL
           </p>
-          <h1 className="font-serif text-xl font-bold">Moderasi &amp; Rekap</h1>
+          <h1 className="truncate font-serif text-lg font-bold">
+            Kelola Undangan &amp; Moderasi
+          </h1>
         </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void loadOverview()}
+            disabled={loading}
+            aria-label="Refresh data"
+            className="h-8 px-2.5"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => void handleLogout()}
+            className="h-8 px-2.5 text-xs text-red-200 hover:bg-red-950/60"
+          >
+            <LogOut className="h-3.5 w-3.5" /> Keluar
+          </Button>
+        </div>
+      </div>
+
+      {/* Live Summary Metrics */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <Card>
+          <CardContent className="p-3.5">
+            <p className="text-[11px] text-[#f4f1ea]/65">WA Terkirim / Tamu</p>
+            <p className="mt-0.5 font-serif text-lg font-bold text-[#f0d891]">
+              {summary.waSentCount} / {summary.totalGuests}
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-3.5">
+            <p className="text-[11px] text-[#f4f1ea]/65">RSVP Hadir (Orang)</p>
+            <p className="mt-0.5 font-serif text-lg font-bold text-[#f0d891]">
+              {summary.rsvpHadirCount} ({summary.totalAttendingHeadcount})
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-3.5">
+            <p className="text-[11px] text-[#f4f1ea]/65">Foto / Disembunyikan</p>
+            <p className="mt-0.5 font-serif text-lg font-bold">
+              {summary.totalPhotos} / {summary.hiddenPhotos}
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-3.5">
+            <p className="text-[11px] text-[#f4f1ea]/65">Ucapan Masuk</p>
+            <p className="mt-0.5 font-serif text-lg font-bold">
+              {summary.totalWishes}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Bulk Toolbar */}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="gold"
+          size="sm"
+          onClick={() => {
+            setEditingGuest(null);
+            setGuestDialogOpen(true);
+          }}
+          className="h-9 flex-1 text-xs"
+        >
+          <Plus className="h-3.5 w-3.5" /> Tambah Tamu
+        </Button>
         <Button
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => void loadOverview()}
-          disabled={loading}
+          onClick={() => setCsvImportOpen(true)}
+          className="h-9 px-3 text-xs"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          Refresh
+          <FileSpreadsheet className="h-3.5 w-3.5" /> Import CSV
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          asChild
+          className="h-9 px-3 text-xs"
+        >
+          <a href="/api/admin/guests/export" download="wealmosthere-guests-rsvp.csv">
+            <Download className="h-3.5 w-3.5" /> Export
+          </a>
         </Button>
       </div>
 
-      {summary && (
-        <div className="grid grid-cols-2 gap-2.5">
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-xs text-[#f4f1ea]/65">Tamu / WA Terkirim</p>
-              <p className="mt-1 font-serif text-xl font-bold text-[#f0d891]">
-                {summary.waSentCount} / {summary.totalGuests}
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-xs text-[#f4f1ea]/65">RSVP Hadir (Orang)</p>
-              <p className="mt-1 font-serif text-xl font-bold text-[#f0d891]">
-                {summary.rsvpHadirCount} ({summary.totalAttendingHeadcount})
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-xs text-[#f4f1ea]/65">Foto Dispocam</p>
-              <p className="mt-1 font-serif text-xl font-bold">
-                {summary.totalPhotos}
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <p className="text-xs text-[#f4f1ea]/65">Foto Disembunyikan</p>
-              <p className="mt-1 font-serif text-xl font-bold">
-                {summary.hiddenPhotos}
-              </p>
-            </CardContent>
-          </Card>
-        </div>
+      {/* 3-Tab Navigation */}
+      <div className="grid grid-cols-3 gap-1.5 rounded-full border border-[#c59b4e]/30 bg-[#10140e] p-1 text-xs">
+        {(
+          [
+            ["guests", `Tamu (${guests.length})`],
+            ["photos", `Foto (${photos.length})`],
+            ["wishes", `Ucapan (${wishes.length})`],
+          ] as const
+        ).map(([tabKey, label]) => (
+          <button
+            key={tabKey}
+            type="button"
+            onClick={() => setActiveTab(tabKey)}
+            className={`rounded-full py-2 font-serif font-medium transition-colors ${
+              activeTab === tabKey
+                ? "bg-[#c59b4e] text-[#070807] font-semibold"
+                : "text-[#f4f1ea]/75 hover:text-[#f4f1ea]"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* Active Tab Content */}
+      {activeTab === "guests" && (
+        <GuestManagerTab
+          guests={guests}
+          inviteBaseUrl={inviteBaseUrl}
+          onEditGuest={(guest) => {
+            setEditingGuest(guest);
+            setGuestDialogOpen(true);
+          }}
+          onGuestUpdated={(updated) =>
+            setGuests((prev) =>
+              prev.map((g) => (g.id === updated.id ? updated : g))
+            )
+          }
+          onGuestDeleted={handleGuestDeleted}
+        />
       )}
 
-      {/* Photo Moderation */}
-      <section className="space-y-3">
-        <h2 className="font-serif text-base font-semibold text-[#f0d891]">
-          Moderasi Wall of Fame
-        </h2>
-        {photos.length === 0 ? (
-          <p className="text-sm text-[#f4f1ea]/65">Belum ada foto Dispocam.</p>
-        ) : (
-          <div className="grid grid-cols-2 gap-3">
-            {photos.map((photo) => (
-              <div
-                key={photo.id}
-                className="overflow-hidden rounded-2xl border border-[#c59b4e]/30 bg-[#10140e]"
-              >
-                <div className="relative aspect-[3/4] bg-black">
-                  <img
-                    src={photo.secureUrl}
-                    alt={photo.uploaderName}
-                    className={`h-full w-full object-cover ${
-                      photo.isVisible ? "" : "opacity-35 grayscale"
-                    }`}
-                  />
-                  <Badge
-                    variant={photo.isVisible ? "default" : "destructive"}
-                    className="absolute left-2 top-2"
-                  >
-                    {photo.isVisible ? "Tampil" : "Tersembunyi"}
-                  </Badge>
-                </div>
-                <div className="space-y-2 p-2.5">
-                  <p className="truncate font-serif text-xs font-bold">
-                    {photo.uploaderName}
-                  </p>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={photo.isVisible ? "destructive" : "outline"}
-                    onClick={() => void togglePhotoVisibility(photo)}
-                    className="w-full"
-                  >
-                    {photo.isVisible ? (
-                      <>
-                        <EyeOff className="h-3.5 w-3.5" /> Sembunyikan
-                      </>
-                    ) : (
-                      <>
-                        <Eye className="h-3.5 w-3.5" /> Tampilkan
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+      {activeTab === "photos" && (
+        <PhotoModerationTab
+          photos={photos}
+          onPhotoVisibilityChanged={(photoId, nextVisible) =>
+            setPhotos((prev) =>
+              prev.map((p) =>
+                p.id === photoId ? { ...p, isVisible: nextVisible } : p
+              )
+            )
+          }
+          onPhotoDeleted={(photoId) =>
+            setPhotos((prev) => prev.filter((p) => p.id !== photoId))
+          }
+        />
+      )}
 
-      {/* Guest List Summary */}
-      <section className="space-y-3">
-        <h2 className="font-serif text-base font-semibold text-[#f0d891]">
-          Daftar Tamu ({guests.length})
-        </h2>
-        <div className="space-y-2">
-          {guests.map((guest) => (
-            <div
-              key={guest.id}
-              className="flex items-center justify-between gap-2 rounded-xl border border-[#c59b4e]/20 bg-[#10140e] px-3.5 py-2.5 text-xs"
-            >
-              <div className="min-w-0">
-                <p className="truncate font-serif font-bold text-[#f4f1ea]">
-                  {guest.displayName}
-                </p>
-                <p className="text-[#f4f1ea]/60">
-                  Foto {guest.quotaUsed}/{guest.quotaLimit} • WA: {guest.waStatus}
-                </p>
-              </div>
-              <Badge
-                variant={guest.rsvpStatus === "hadir" ? "gold" : "outline"}
-              >
-                {guest.rsvpStatus === "hadir"
-                  ? `Hadir (${guest.attendingCount})`
-                  : guest.rsvpStatus === "tidak_hadir"
-                    ? "Tidak"
-                    : "Pending"}
-              </Badge>
-            </div>
-          ))}
-        </div>
-      </section>
+      {activeTab === "wishes" && (
+        <WishModerationTab
+          wishes={wishes}
+          onWishDeleted={(wishId) =>
+            setWishes((prev) => prev.filter((w) => w.id !== wishId))
+          }
+        />
+      )}
+
+      <GuestFormDialog
+        open={guestDialogOpen}
+        guest={editingGuest}
+        onOpenChange={setGuestDialogOpen}
+        onSaved={handleGuestSaved}
+      />
+
+      <CsvImportDialog
+        open={csvImportOpen}
+        onOpenChange={setCsvImportOpen}
+        onImported={() => void loadOverview()}
+      />
     </main>
   );
 }
