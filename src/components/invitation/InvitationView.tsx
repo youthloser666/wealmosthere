@@ -25,12 +25,7 @@ import {
   ensureScrollTrigger,
   INVITATION_SCROLLER_ID,
 } from "@/lib/gsap-scroll";
-import {
-  computeBoundedTouchSwipeTarget,
-  isLongTouchSwipe,
-  LUXURY_SCROLL_PACING,
-  TOUCH_SWIPE_GUARD,
-} from "@/lib/scroll-physics";
+import { LUXURY_SCROLL_PACING } from "@/lib/scroll-physics";
 import type { GuestProfile, WallPhoto, WishEntry } from "@/lib/supabase/types";
 
 interface InvitationViewProps {
@@ -110,91 +105,6 @@ export function InvitationView({
     const onNativeScroll = () => ScrollTrigger.update();
     scroller.addEventListener("scroll", onNativeScroll, { passive: true });
 
-    // Passive bounded touch-swipe guard: preserves syncTouch:false FPS & pacing,
-    // restraining only overly vigorous single-finger flings on mobile.
-    let gestureActive = false;
-    let gestureStartScrollTop = 0;
-    let gestureStartY = 0;
-    let lastTouchY = 0;
-    let lastTouchTime = 0;
-    let velocityPxPerMs = 0;
-
-    const onTouchStart = (event: TouchEvent) => {
-      if (event.touches.length !== 1) {
-        gestureActive = false;
-        return;
-      }
-      const target = event.target as HTMLElement | null;
-      if (target?.closest("[data-lenis-prevent], [role='dialog']")) {
-        gestureActive = false;
-        return;
-      }
-      const touch = event.touches[0];
-      gestureActive = true;
-      gestureStartScrollTop = scroller.scrollTop;
-      gestureStartY = touch.clientY;
-      lastTouchY = touch.clientY;
-      lastTouchTime = performance.now();
-      velocityPxPerMs = 0;
-    };
-
-    const onTouchMove = (event: TouchEvent) => {
-      if (!gestureActive || event.touches.length !== 1) return;
-      const touch = event.touches[0];
-      const now = performance.now();
-      const dt = now - lastTouchTime;
-      if (dt > 0) {
-        velocityPxPerMs = (lastTouchY - touch.clientY) / dt;
-      }
-      lastTouchY = touch.clientY;
-      lastTouchTime = now;
-    };
-
-    const onTouchEnd = () => {
-      if (!gestureActive) return;
-      gestureActive = false;
-
-      const dragDistancePx = Math.abs(gestureStartY - lastTouchY);
-      if (
-        !isLongTouchSwipe({
-          velocityPxPerMs,
-          dragDistancePx,
-          viewportHeight: scroller.clientHeight,
-        })
-      ) {
-        return;
-      }
-
-      const direction =
-        Math.abs(velocityPxPerMs) > 0.05
-          ? Math.sign(velocityPxPerMs)
-          : Math.sign(gestureStartY - lastTouchY);
-      if (direction === 0) return;
-
-      const maxScrollTop = Math.max(
-        0,
-        scroller.scrollHeight - scroller.clientHeight
-      );
-      const boundedTarget = computeBoundedTouchSwipeTarget({
-        startScrollTop: gestureStartScrollTop,
-        currentScrollTop: scroller.scrollTop,
-        viewportHeight: scroller.clientHeight,
-        maxScrollTop,
-        direction,
-      });
-
-      scroller.scrollTo({ top: scroller.scrollTop, behavior: "auto" });
-      lenis.scrollTo(boundedTarget, {
-        duration: TOUCH_SWIPE_GUARD.settleDurationSec,
-        easing: (t) => 1 - Math.pow(1 - t, 3),
-      });
-    };
-
-    scroller.addEventListener("touchstart", onTouchStart, { passive: true });
-    scroller.addEventListener("touchmove", onTouchMove, { passive: true });
-    scroller.addEventListener("touchend", onTouchEnd, { passive: true });
-    scroller.addEventListener("touchcancel", onTouchEnd, { passive: true });
-
     const onTick = (timeSec: number) => {
       lenis.raf(timeSec * 1000);
     };
@@ -209,10 +119,6 @@ export function InvitationView({
     return () => {
       window.cancelAnimationFrame(rafId);
       scroller.removeEventListener("scroll", onNativeScroll);
-      scroller.removeEventListener("touchstart", onTouchStart);
-      scroller.removeEventListener("touchmove", onTouchMove);
-      scroller.removeEventListener("touchend", onTouchEnd);
-      scroller.removeEventListener("touchcancel", onTouchEnd);
       gsap.ticker.remove(onTick);
       lenis.destroy();
       lenisRef.current = null;
