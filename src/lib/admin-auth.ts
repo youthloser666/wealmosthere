@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
+import { normalizePublicBaseUrl } from "@/lib/whatsapp-share";
 
 export const ADMIN_COOKIE_NAME = "wealmosthere_admin";
 const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
@@ -97,13 +98,16 @@ export async function requireAdminApiAccess(): Promise<
 
 export function resolveInviteBaseUrl(request?: Request): string {
   const configured =
-    process.env.PUBLIC_INVITE_BASE_URL ?? process.env.NEXT_PUBLIC_APP_URL;
+    process.env.PUBLIC_INVITE_BASE_URL ??
+    process.env.NEXT_PUBLIC_APP_URL ??
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ??
+    process.env.VERCEL_URL;
   if (configured?.trim()) {
-    return configured.trim().replace(/\/$/, "");
+    return normalizePublicBaseUrl(configured);
   }
   if (request?.url) {
     try {
-      return new URL(request.url).origin.replace(/\/$/, "");
+      return normalizePublicBaseUrl(new URL(request.url).origin);
     } catch {
       // Fallback below
     }

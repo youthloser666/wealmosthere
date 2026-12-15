@@ -245,3 +245,18 @@ $$;
 -- 8. Realtime Publication
 alter publication supabase_realtime add table public.dispocam_photos;
 alter publication supabase_realtime add table public.guest_wishes;
+
+-- 9. Role Grants (required for newer Supabase projects with restricted default grants)
+grant usage on schema public to anon, authenticated, service_role;
+grant all privileges on table
+  public.guests,
+  public.dispocam_photos,
+  public.guest_wishes,
+  public.dispatch_logs
+to service_role;
+grant select on table
+  public.dispocam_photos,
+  public.guest_wishes
+to anon, authenticated;
+grant execute on function public.record_dispocam_photo(text, text, text, integer, text) to service_role;
+grant execute on function public.submit_guest_wish(text, text, text, integer) to service_role;

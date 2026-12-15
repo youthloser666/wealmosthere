@@ -3,9 +3,16 @@ import { normalizePhoneNumber } from "@/lib/normalize";
 import { guestImportRowSchema } from "@/lib/validators";
 import type { AdminGuest } from "@/lib/supabase/types";
 
+import {
+  buildPersonalInviteUrl,
+  normalizePublicBaseUrl,
+} from "@/lib/whatsapp-share";
+
 export {
+  VENUE_MAPS_URL,
   buildPersonalInviteUrl,
   buildWhatsAppShareUrl,
+  normalizePublicBaseUrl,
 } from "@/lib/whatsapp-share";
 
 export const MAX_CSV_IMPORT_ROWS = 500;
@@ -190,7 +197,7 @@ export function buildGuestsCsvExport(
   guests: AdminGuest[],
   inviteBaseUrl: string
 ): string {
-  const cleanBase = inviteBaseUrl.trim().replace(/\/$/, "");
+  const cleanBase = normalizePublicBaseUrl(inviteBaseUrl);
   const header = [
     "Nama",
     "No HP",
@@ -208,7 +215,7 @@ export function buildGuestsCsvExport(
       escapeCsvCell(g.displayName),
       escapeCsvCell(g.phoneNormalized),
       escapeCsvCell(g.groupLabel ?? ""),
-      escapeCsvCell(`${cleanBase}/i/${g.inviteToken}`),
+      escapeCsvCell(buildPersonalInviteUrl(cleanBase, g.inviteToken)),
       escapeCsvCell(g.rsvpStatus),
       escapeCsvCell(g.rsvpStatus === "hadir" ? g.attendingCount : 0),
       escapeCsvCell(g.waStatus),

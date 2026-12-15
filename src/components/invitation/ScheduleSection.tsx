@@ -1,9 +1,8 @@
 "use client";
 
+import { MapPin } from "lucide-react";
 import { useScrollParallax } from "@/lib/use-scroll-parallax";
-
-const MAPS_URL =
-  "https://www.google.com/maps/search/?api=1&query=Joglo+Nokerto+Wonokerto+Tegalrejo+Magelang";
+import { VENUE_MAPS_URL } from "@/lib/whatsapp-share";
 
 interface EventOvalSectionProps {
   id: string;
@@ -35,12 +34,12 @@ function EventOvalSection({ id, title, timeLabel }: EventOvalSectionProps) {
         ref={contentRef}
         className="gold-oval-frame relative z-10 w-full max-w-[330px]"
       >
-        <div className="gold-oval-frame-inner flex flex-col items-center px-6 py-16 text-[#f4f1ea]">
+        <div className="gold-oval-frame-inner flex flex-col items-center px-6 py-14 text-[#f4f1ea]">
           <p className="font-serif text-[20px] tracking-[0.14em] uppercase">
             {title}
           </p>
 
-          <div className="mt-8 flex flex-col items-center">
+          <div className="mt-7 flex flex-col items-center">
             <span className="font-serif text-[16px] tracking-[0.16em] uppercase text-[#f4f1ea]/90">
               MINGGU
             </span>
@@ -55,7 +54,7 @@ function EventOvalSection({ id, title, timeLabel }: EventOvalSectionProps) {
             </span>
           </div>
 
-          <div className="mt-8">
+          <div className="mt-7">
             <p className="font-serif text-[17px] tracking-[0.14em] uppercase text-[#f4f1ea]/90">
               PUKUL
             </p>
@@ -64,23 +63,24 @@ function EventOvalSection({ id, title, timeLabel }: EventOvalSectionProps) {
             </p>
           </div>
 
-          <a
-            href={MAPS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Buka lokasi Joglo Nokerto di Google Maps"
-            className="group mt-9 block font-serif text-[18px] leading-snug text-[#f4f1ea] transition-opacity hover:opacity-80"
-          >
-            <span className="block font-normal group-hover:underline">
-              Joglo Nokerto
-            </span>
-            <span className="block italic text-[#f4f1ea]/85 group-hover:underline">
+          <div className="mt-7 flex flex-col items-center font-serif text-[17px] leading-snug text-[#f4f1ea]">
+            <span className="block font-normal">Joglo Nokerto</span>
+            <span className="block italic text-[#f4f1ea]/85">
               Wonokerto, Tegalrejo
             </span>
-            <span className="block text-[#f4f1ea]/90 group-hover:underline">
-              Magelang
-            </span>
-          </a>
+            <span className="block text-[#f4f1ea]/90">Magelang</span>
+
+            <a
+              href={VENUE_MAPS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Buka lokasi Joglo Nokerto di Google Maps"
+              className="mt-4 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-[#c59b4e]/80 bg-[#c59b4e]/15 px-4 py-2 font-serif text-[12px] tracking-[0.12em] uppercase text-[#f0d891] transition-colors hover:bg-[#c59b4e]/25 active:scale-95"
+            >
+              <MapPin className="h-3.5 w-3.5 shrink-0" />
+              <span>Buka Google Maps</span>
+            </a>
+          </div>
         </div>
       </div>
     </section>

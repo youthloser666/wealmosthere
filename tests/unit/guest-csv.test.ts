@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   MAX_CSV_IMPORT_ROWS,
+  VENUE_MAPS_URL,
   buildGuestsCsvExport,
   buildPersonalInviteUrl,
   buildWhatsAppShareUrl,
   escapeCsvCell,
+  normalizePublicBaseUrl,
   parseGuestCsv,
 } from "@/lib/guest-csv";
 import {
@@ -87,8 +89,23 @@ describe("guest-csv helpers & WhatsApp URL builder", () => {
     expect(csv).toContain("'=Formula Name,6281234567890,\"Kampus, ITB\",https://wealmosthere.vercel.app/i/tok1234567,hadir,2,sent,2,5");
   });
 
-  it("builds valid personal link and pre-filled wa.me share URL", () => {
-    const link = buildPersonalInviteUrl("https://wealmosthere.vercel.app/", "abc123def4");
+  it("normalizes non-local domains to https and keeps localhost http", () => {
+    expect(normalizePublicBaseUrl("http://wealmosthere.vercel.app/")).toBe(
+      "https://wealmosthere.vercel.app"
+    );
+    expect(normalizePublicBaseUrl("wealmosthere.vercel.app")).toBe(
+      "https://wealmosthere.vercel.app"
+    );
+    expect(normalizePublicBaseUrl("http://localhost:3000/")).toBe(
+      "http://localhost:3000"
+    );
+    expect(normalizePublicBaseUrl("http://127.0.0.1:3000")).toBe(
+      "http://127.0.0.1:3000"
+    );
+  });
+
+  it("builds valid personal link and pre-filled wa.me share URL with Maps link", () => {
+    const link = buildPersonalInviteUrl("http://wealmosthere.vercel.app/", "abc123def4");
     expect(link).toBe("https://wealmosthere.vercel.app/i/abc123def4");
 
     const waUrl = buildWhatsAppShareUrl("6281234567890", "Budi Santoso", link);
@@ -96,6 +113,27 @@ describe("guest-csv helpers & WhatsApp URL builder", () => {
     const decoded = decodeURIComponent(waUrl.split("?text=")[1] ?? "");
     expect(decoded).toContain("Budi Santoso");
     expect(decoded).toContain(link);
+    expect(decoded).toContain(VENUE_MAPS_URL);
+  });
+
+  it("normalizes http non-local invite URLs inside CSV export", () => {
+    const guests: AdminGuest[] = [
+      {
+        id: "g2",
+        displayName: "Ani",
+        phoneNormalized: "6281234567891",
+        groupLabel: null,
+        inviteToken: "tok999",
+        quotaLimit: 5,
+        quotaUsed: 0,
+        rsvpStatus: "pending",
+        attendingCount: 0,
+        waStatus: "pending",
+        waSentAt: null,
+      },
+    ];
+    const csv = buildGuestsCsvExport(guests, "http://wealmosthere.vercel.app");
+    expect(csv).toContain("https://wealmosthere.vercel.app/i/tok999");
   });
 
   it("validates adminGuestCreateSchema and adminGuestUpdateSchema", () => {

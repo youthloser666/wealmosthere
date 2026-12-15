@@ -11,6 +11,32 @@ export interface InitialInvitationData {
   initialWishes: WishEntry[];
 }
 
+export async function lookupGuestDisplayName(
+  rawToken?: string
+): Promise<string | null> {
+  if (!rawToken || !isSupabaseConfigured()) {
+    return null;
+  }
+
+  const parsed = inviteTokenSchema.safeParse(rawToken);
+  if (!parsed.success) {
+    return null;
+  }
+
+  try {
+    const supabase = getSupabaseServerClient();
+    const { data } = await supabase
+      .from("guests")
+      .select("display_name")
+      .eq("invite_token", normalizeInviteToken(parsed.data))
+      .maybeSingle();
+
+    return data?.display_name ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function loadInvitationData(rawToken?: string): Promise<InitialInvitationData> {
   if (!isSupabaseConfigured()) {
     return {
