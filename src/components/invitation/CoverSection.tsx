@@ -110,7 +110,7 @@ export function CoverSection({
   }, []);
 
   const bgStyle = {
-    backgroundImage: "url('/images/bg.png')",
+    backgroundImage: "url('/images/bg.webp')",
     backgroundSize: "100% auto",
     backgroundRepeat: "repeat-y",
     backgroundPosition: "center top",
@@ -120,14 +120,11 @@ export function CoverSection({
     <section
       id="cover"
       ref={trackRef}
-      className="relative z-10 h-[320dvh] w-full text-[#273e14]"
-      style={bgStyle}
+      className="relative z-10 h-[320dvh] w-full bg-[#d7cebd] text-[#273e14]"
     >
       <div
         className="sticky top-0 flex h-[100dvh] max-h-full w-full items-center justify-center overflow-hidden"
-        style={{
-          ...bgStyle,
-        }}
+        style={bgStyle}
       >
         {/* Bottom-to-top entrance synchronized with Splash curtain opening */}
         <div
@@ -139,13 +136,7 @@ export function CoverSection({
           <div
             ref={frameRef}
             className="@container relative aspect-[9/16] max-h-full w-full will-change-transform"
-          style={{
-            WebkitMaskImage:
-              "linear-gradient(to bottom, transparent 0%, black 2.5%, black 97.5%, transparent 100%)",
-            maskImage:
-              "linear-gradient(to bottom, transparent 0%, black 2.5%, black 97.5%, transparent 100%)",
-          }}
-        >
+          >
           {/* Oval Window Region behind COVER.png transparent cutout */}
           <div
             aria-label="Foto pasangan Nisa dan Reyfaldi menuju tanggal 17 01 27"
@@ -160,7 +151,7 @@ export function CoverSection({
             {/* Base Layer: Couple Portrait (COVER/FOTO 1.png) with bounded parallax */}
             <img
               ref={photoRef}
-              src="/images/cover-couple.jpg"
+              src="/images/cover-couple.webp"
               alt="Nisa dan Reyfaldi"
               className="h-full w-full object-cover object-center will-change-transform"
             />
@@ -171,7 +162,7 @@ export function CoverSection({
               className="absolute inset-0 flex h-full w-full flex-col items-center justify-center overflow-hidden text-[#e8e0cf] will-change-transform"
             >
               <img
-                src="/images/cover-date-bg.jpg"
+                src="/images/cover-date-bg.webp"
                 alt=""
                 aria-hidden="true"
                 className="absolute inset-0 h-full w-full object-cover"
@@ -192,7 +183,7 @@ export function CoverSection({
 
           {/* Foreground Die-Cut Paper Frame (COVER/COVER.png) */}
           <img
-            src="/images/cover-frame.png"
+            src="/images/cover-frame.webp"
             alt="You're Invited to Our Wedding — Nisa & Reyfaldi"
             className="pointer-events-none relative z-10 h-full w-full select-none object-fill"
           />

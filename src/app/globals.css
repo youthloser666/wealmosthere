@@ -77,13 +77,12 @@ body {
   border-radius: 9999px;
   padding: 2px;
   background: linear-gradient(145deg, #f0d891 0%, #c59b4e 42%, #8b6224 72%, #e6c97f 100%);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
 }
 
 .gold-oval-frame-inner {
   border-radius: 9999px;
-  background: rgba(7, 8, 7, 0.84);
-  backdrop-filter: blur(4px);
+  background: rgba(7, 8, 7, 0.9);
 }
 
 /* Safe-area padding utilities for viewport-fit=cover notch/status bar support */

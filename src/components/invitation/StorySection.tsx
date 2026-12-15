@@ -16,9 +16,9 @@ export function StorySection() {
     >
       <img
         ref={bgRef}
-        src="/images/story-bg.jpg"
+        src="/images/story-bg.webp"
         alt="Nisa dan Reyfaldi tersenyum bersama"
-        className="absolute inset-0 h-full w-full object-cover object-bottom will-change-transform"
+        className="absolute inset-0 h-full w-full object-cover object-bottom"
       />
       <div
         className="absolute inset-0"
@@ -30,7 +30,7 @@ export function StorySection() {
 
       <div
         ref={contentRef}
-        className="relative z-10 flex flex-col items-center pt-2 will-change-transform"
+        className="relative z-10 flex flex-col items-center pt-2"
       >
         <h2 className="font-display-script text-[42px] leading-none text-[#f4f1ea]">
           Always, Us

@@ -89,8 +89,7 @@ export function InvitationView({
       content,
       lerp: 0.1,
       smoothWheel: true,
-      syncTouch: true,
-      touchMultiplier: 1.15,
+      syncTouch: false,
       prevent: (node) =>
         Boolean(node.closest("[data-lenis-prevent], [role='dialog']")),
     });
@@ -98,6 +97,8 @@ export function InvitationView({
     lenis.stop();
 
     lenis.on("scroll", ScrollTrigger.update);
+    const onNativeScroll = () => ScrollTrigger.update();
+    scroller.addEventListener("scroll", onNativeScroll, { passive: true });
 
     const onTick = (timeSec: number) => {
       lenis.raf(timeSec * 1000);
@@ -112,6 +113,7 @@ export function InvitationView({
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      scroller.removeEventListener("scroll", onNativeScroll);
       gsap.ticker.remove(onTick);
       lenis.destroy();
       lenisRef.current = null;

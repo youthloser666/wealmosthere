@@ -25,15 +25,15 @@ function EventOvalSection({ id, title, timeLabel }: EventOvalSectionProps) {
     >
       <img
         ref={bgRef}
-        src="/images/schedule-bg.jpg"
+        src="/images/schedule-bg.webp"
         alt="Latar belakang dedaunan tropis"
-        className="absolute inset-0 h-full w-full object-cover object-center opacity-70 will-change-transform"
+        className="absolute inset-0 h-full w-full object-cover object-center opacity-70"
       />
       <div className="absolute inset-0 bg-black/55" />
 
       <div
         ref={contentRef}
-        className="gold-oval-frame relative z-10 w-full max-w-[330px] will-change-transform"
+        className="gold-oval-frame relative z-10 w-full max-w-[330px]"
       >
         <div className="gold-oval-frame-inner flex flex-col items-center px-6 py-16 text-[#f4f1ea]">
           <p className="font-serif text-[20px] tracking-[0.14em] uppercase">

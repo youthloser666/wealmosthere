@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { ensureScrollTrigger, getInvitationScroller } from "@/lib/gsap-scroll";
 import {
+  GALLERY_MAX_VISIBLE_DEPTH,
   computePolaroidStackDepth,
   getPolaroidCardRotation,
 } from "@/lib/cover-scroll";
@@ -16,7 +17,7 @@ const ALL_GALLERY_IMAGES = Array.from({ length: 15 }, (_, index) => {
   const num = String(index + 1).padStart(2, "0");
   return {
     id: num,
-    src: `/images/gallery/gallery-${num}.jpg`,
+    src: `/images/gallery/gallery-${num}.webp`,
     alt: `Galeri Prewedding Nisa & Reyfaldi ${num}`,
   };
 });
@@ -48,7 +49,7 @@ export function GallerySection() {
             yPercent: index === 0 ? 0 : 125,
             scale: 1,
             rotation: baseRotate,
-            opacity: index === 0 ? 1 : 0.95,
+            autoAlpha: index === 0 ? 1 : 0,
             zIndex: index + 1,
           });
         });
@@ -69,27 +70,35 @@ export function GallerySection() {
           const label = `card-${step}`;
           tl.addLabel(label);
 
-          // Incoming Polaroid slides up into the stack
+          // Incoming Polaroid slides up into the stack and becomes visible
           tl.to(
             incoming,
             {
               yPercent: 0,
-              opacity: 1,
               duration: 1,
               ease: "power2.out",
             },
             label
+          ).to(
+            incoming,
+            {
+              autoAlpha: 1,
+              duration: 0.2,
+              ease: "none",
+            },
+            label
           );
 
-          // Previous buried cards scale down & tuck slightly for physical deck depth
-          for (let prev = 0; prev < step; prev++) {
+          // Bounded visible deck depth: cull cards buried >= GALLERY_MAX_VISIBLE_DEPTH
+          const windowStart = Math.max(0, step - GALLERY_MAX_VISIBLE_DEPTH);
+          for (let prev = windowStart; prev < step; prev++) {
             const depth = computePolaroidStackDepth(step - prev);
             tl.to(
               cards[prev],
               {
                 scale: depth.scale,
                 y: depth.yOffsetPx,
-                opacity: depth.dimOpacity,
+                autoAlpha: depth.dimOpacity,
                 duration: 1,
                 ease: "power2.out",
               },
@@ -105,7 +114,7 @@ export function GallerySection() {
             yPercent: 0,
             scale: 1 - (cards.length - 1 - index) * 0.015,
             rotation: getPolaroidCardRotation(index),
-            opacity: 1,
+            autoAlpha: 1,
             zIndex: index + 1,
           });
         });
@@ -143,12 +152,14 @@ export function GallerySection() {
                 type="button"
                 onClick={() => setActiveSrc(item.src)}
                 aria-label={`Lihat ${item.alt}`}
-                className="absolute inset-0 flex h-full w-full flex-col rounded-2xl border border-[#c59b4e]/40 bg-[#f4f1ea] p-2.5 pb-6 text-[#1b2d0d] shadow-[0_20px_50px_rgba(0,0,0,0.72)] will-change-transform"
+                className="absolute inset-0 flex h-full w-full flex-col rounded-2xl border border-[#c59b4e]/40 bg-[#f4f1ea] p-2.5 pb-6 text-[#1b2d0d] shadow-md"
               >
                 <div className="relative h-full w-full overflow-hidden rounded-xl bg-[#121610]">
                   <img
                     src={item.src}
                     alt={item.alt}
+                    decoding="async"
+                    loading={idx >= 3 ? "lazy" : "eager"}
                     className="h-full w-full object-cover"
                   />
                 </div>

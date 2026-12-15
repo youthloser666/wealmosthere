@@ -16,7 +16,7 @@ export function CoupleSection() {
     >
       <img
         ref={bgRef}
-        src="/images/couple-bg.jpg"
+        src="/images/couple-bg.webp"
         alt="Nisa Lutfita Sari dan M. Reyfaldi Virgiawan"
         className="absolute inset-0 h-full w-full object-cover object-top"
       />
@@ -30,7 +30,7 @@ export function CoupleSection() {
 
       <div
         ref={contentRef}
-        className="relative z-10 flex flex-col items-center will-change-transform"
+        className="relative z-10 flex flex-col items-center"
       >
         <h2 className="font-script text-[36px] leading-tight text-[#f4f1ea]">
           Nisa Lutfita Sari

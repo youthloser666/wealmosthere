@@ -40,8 +40,30 @@ export function useScrollParallax(options: UseScrollParallaxOptions = {}) {
       const mm = gsap.matchMedia();
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        if (fromY !== 0 || toY !== 0) {
-          gsap.fromTo(
+        const animateBg = fromY !== 0 || toY !== 0;
+        const animateFg = Boolean(contentRef.current && fgRangePx !== 0);
+
+        if (!animateBg) {
+          gsap.set(bg, { clearProps: "transform" });
+        }
+
+        if (!animateBg && !animateFg) {
+          return;
+        }
+
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: section,
+            scroller,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: true,
+            invalidateOnRefresh: true,
+          },
+        });
+
+        if (animateBg) {
+          tl.fromTo(
             bg,
             { yPercent: fromY, scale: safeScale, transformOrigin: bgTransformOrigin },
             {
@@ -49,36 +71,20 @@ export function useScrollParallax(options: UseScrollParallaxOptions = {}) {
               scale: safeScale,
               transformOrigin: bgTransformOrigin,
               ease: "none",
-              scrollTrigger: {
-                trigger: section,
-                scroller,
-                start: "top bottom",
-                end: "bottom top",
-                scrub: true,
-                invalidateOnRefresh: true,
-              },
-            }
+            },
+            0
           );
-        } else {
-          gsap.set(bg, { clearProps: "transform" });
         }
 
-        if (contentRef.current && fgRangePx !== 0) {
-          gsap.fromTo(
+        if (animateFg && contentRef.current) {
+          tl.fromTo(
             contentRef.current,
             { y: fgRangePx },
             {
               y: -fgRangePx,
               ease: "none",
-              scrollTrigger: {
-                trigger: section,
-                scroller,
-                start: "top bottom",
-                end: "bottom top",
-                scrub: true,
-                invalidateOnRefresh: true,
-              },
-            }
+            },
+            0
           );
         }
       });

@@ -32,18 +32,23 @@ export function getPolaroidCardRotation(index: number): number {
   return index % 2 === 0 ? -2 : 2;
 }
 
+export const GALLERY_MAX_VISIBLE_DEPTH = 4;
+
 /**
- * Scale & vertical stack offset for buried Polaroid cards underneath newer cards.
+ * Scale, vertical offset, and visibility culling for buried Polaroid cards.
  */
 export function computePolaroidStackDepth(buriedCount: number): {
   scale: number;
   yOffsetPx: number;
   dimOpacity: number;
+  hidden: boolean;
 } {
   const clamped = Math.max(0, buriedCount);
+  const hidden = clamped >= GALLERY_MAX_VISIBLE_DEPTH;
   return {
     scale: Number(Math.max(0.86, 1 - clamped * 0.025).toFixed(3)),
     yOffsetPx: -Math.min(28, clamped * 6),
-    dimOpacity: Number(Math.max(0.55, 1 - clamped * 0.08).toFixed(2)),
+    dimOpacity: hidden ? 0 : Number(Math.max(0.55, 1 - clamped * 0.08).toFixed(2)),
+    hidden,
   };
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  GALLERY_MAX_VISIBLE_DEPTH,
   computeCoverCurtainPercent,
   computePolaroidStackDepth,
   getPolaroidCardRotation,
@@ -35,10 +36,26 @@ describe("Polaroid stack helpers", () => {
       scale: 1,
       yOffsetPx: -0,
       dimOpacity: 1,
+      hidden: false,
     });
     const buried = computePolaroidStackDepth(3);
     expect(buried.scale).toBeCloseTo(0.925, 3);
     expect(buried.yOffsetPx).toBe(-18);
     expect(buried.dimOpacity).toBeCloseTo(0.76, 2);
+    expect(buried.hidden).toBe(false);
+  });
+
+  it("culls cards buried at or beyond GALLERY_MAX_VISIBLE_DEPTH and restores shallower depths", () => {
+    expect(GALLERY_MAX_VISIBLE_DEPTH).toBe(4);
+    for (const deep of [GALLERY_MAX_VISIBLE_DEPTH, 5, 10]) {
+      const buried = computePolaroidStackDepth(deep);
+      expect(buried.hidden).toBe(true);
+      expect(buried.dimOpacity).toBe(0);
+    }
+    for (const visible of [0, 1, 2, 3]) {
+      const restored = computePolaroidStackDepth(visible);
+      expect(restored.hidden).toBe(false);
+      expect(restored.dimOpacity).toBeGreaterThan(0);
+    }
   });
 });

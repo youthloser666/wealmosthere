@@ -59,6 +59,7 @@ export function QuoteSection({ onRequestScrollTo }: QuoteSectionProps) {
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         archPath.setAttribute("d", buildTopArchCapPath(0));
+        let lastCurvature = 0;
 
         triggerInstance = ScrollTrigger.create({
           trigger: section,
@@ -70,7 +71,13 @@ export function QuoteSection({ onRequestScrollTo }: QuoteSectionProps) {
           onUpdate: (self) => {
             lastDirectionRef.current = self.direction;
             const curvature = computeArchCapCurvature(self.progress, false);
-            archPath.setAttribute("d", buildTopArchCapPath(curvature));
+            if (
+              Math.abs(curvature - lastCurvature) >= 0.002 ||
+              (curvature === 0 && lastCurvature !== 0)
+            ) {
+              lastCurvature = curvature;
+              archPath.setAttribute("d", buildTopArchCapPath(curvature));
+            }
           },
         });
 
@@ -108,9 +115,9 @@ export function QuoteSection({ onRequestScrollTo }: QuoteSectionProps) {
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <img
           ref={bgRef}
-          src="/images/quote-bg.jpg"
+          src="/images/quote-bg.webp"
           alt="Nisa dan Reyfaldi"
-          className="absolute inset-0 h-full w-full object-cover object-bottom will-change-transform"
+          className="absolute inset-0 h-full w-full object-cover object-bottom"
         />
         <div
           className="absolute inset-0"
@@ -123,7 +130,7 @@ export function QuoteSection({ onRequestScrollTo }: QuoteSectionProps) {
 
       <div
         ref={contentRef}
-        className="relative z-10 flex flex-col items-center pt-2 will-change-transform"
+        className="relative z-10 flex flex-col items-center pt-2"
       >
         <h2 className="font-display-script text-[42px] leading-none text-[#f4f1ea]">
           With Love

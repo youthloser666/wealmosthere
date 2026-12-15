@@ -231,7 +231,7 @@ export const MusicPlayer = forwardRef<MusicPlayerHandle>(function MusicPlayer(
         }
         aria-pressed={isActive}
         title={TRACK_LABEL}
-        className="flex h-11 w-11 items-center justify-center rounded-full border border-[#c59b4e]/60 bg-[#070807]/85 text-[#f0d891] shadow-[0_8px_24px_rgba(0,0,0,0.6)] backdrop-blur-sm transition-all hover:border-[#f0d891] active:scale-95"
+        className="flex h-11 w-11 items-center justify-center rounded-full border border-[#c59b4e]/60 bg-[#070807]/95 text-[#f0d891] shadow-lg transition-all hover:border-[#f0d891] active:scale-95"
       >
         {isActive ? (
           <Disc3 className="h-5 w-5 motion-safe:animate-[spin_8s_linear_infinite]" />
