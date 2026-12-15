@@ -63,7 +63,35 @@ export function CoverSection({
           gsap.set(frame, { scale: 1, yPercent: 0, opacity: 1 });
         }
 
-        const tl = gsap.timeline({
+        // 1. Portrait parallax & green 17/01/27 curtain complete within top 25% of track (~95dvh)
+        // using crisp scrub so the green panel finishes 100% BEFORE QuoteSection's arch enters.
+        const curtainTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: track,
+            scroller,
+            start: "top top",
+            end: () => `+=${Math.max(1, Math.round(track.offsetHeight * 0.25))}`,
+            scrub: 0.22,
+            invalidateOnRefresh: true,
+          },
+        });
+
+        if (photo) {
+          curtainTl.fromTo(
+            photo,
+            { yPercent: -3, scale: photoScale },
+            { yPercent: 3, scale: photoScale, duration: 1, ease: "none" },
+            0
+          );
+        }
+
+        curtainTl
+          .to(curtain, { yPercent: 100, duration: 0.12, ease: "none" }, 0)
+          .to(curtain, { yPercent: 0, duration: 0.88, ease: "none" });
+
+        // 2. Cover depth recession keeps slow 0.95s luxury scrub once Quote enters at 0.643,
+        // plus a hard completion lock flushing curtainTl if progress passes 0.48.
+        const recedeTl = gsap.timeline({
           scrollTrigger: {
             trigger: track,
             scroller,
@@ -71,28 +99,18 @@ export function CoverSection({
             end: "bottom bottom",
             scrub: LUXURY_SCROLL_PACING.coverScrubSec,
             invalidateOnRefresh: true,
+            onUpdate: (self) => {
+              if (self.progress >= 0.48) {
+                curtainTl.scrollTrigger?.getTween()?.progress(1);
+              }
+            },
           },
         });
 
-        // Bounded vertical parallax on couple portrait across portrait-to-date reveal
-        if (photo) {
-          tl.fromTo(
-            photo,
-            { yPercent: -3, scale: photoScale },
-            { yPercent: 3, scale: photoScale, duration: 0.38, ease: "none" },
-            0
-          );
-        }
-
-        // 1. Portrait hold (0.00-0.05) -> 2. Green 17/01/27 finishes at top (0.05-0.38)
-        // -> 3. Full green date holds solidly at top (0.38-0.643) BEFORE With Love enters
-        // -> 4. Pinned Cover slowly recedes backward in depth behind rising With Love (0.643-1.00)
-        tl.to(curtain, { yPercent: 100, duration: 0.05, ease: "none" }, 0)
-          .to(curtain, { yPercent: 0, duration: 0.33, ease: "none" })
-          .to(curtain, { yPercent: 0, duration: 0.263, ease: "none" });
+        recedeTl.to({}, { duration: 0.643 }, 0);
 
         if (frame) {
-          tl.to(
+          recedeTl.to(
             frame,
             {
               scale: 0.9,
@@ -104,7 +122,7 @@ export function CoverSection({
             0.643
           );
         } else {
-          tl.to(curtain, { yPercent: 0, duration: 0.357, ease: "none" }, 0.643);
+          recedeTl.to({}, { duration: 0.357 }, 0.643);
         }
       });
     }, trackRef);

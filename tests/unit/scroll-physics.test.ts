@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  computeBoundedTouchSwipeTarget,
   computeFrameIndependentLerp,
   computeParallaxOffset,
   computeQuoteSnapTarget,
   computeSafeParallaxScale,
+  isLongTouchSwipe,
   LUXURY_SCROLL_PACING,
 } from "@/lib/scroll-physics";
 
@@ -117,5 +119,85 @@ describe("LUXURY_SCROLL_PACING", () => {
 
     expect(LUXURY_SCROLL_PACING.revealDurationSec).toBeGreaterThanOrEqual(0.7);
     expect(LUXURY_SCROLL_PACING.revealDurationSec).toBeLessThanOrEqual(1.2);
+  });
+});
+
+describe("bounded touch swipe guard", () => {
+  it("flags fast velocity flings and overly long drags while ignoring gentle swipes", () => {
+    expect(
+      isLongTouchSwipe({
+        velocityPxPerMs: 0.35,
+        dragDistancePx: 180,
+        viewportHeight: 800,
+      })
+    ).toBe(false);
+
+    expect(
+      isLongTouchSwipe({
+        velocityPxPerMs: 0.9,
+        dragDistancePx: 140,
+        viewportHeight: 800,
+      })
+    ).toBe(true);
+
+    expect(
+      isLongTouchSwipe({
+        velocityPxPerMs: 0.25,
+        dragDistancePx: 500,
+        viewportHeight: 800,
+      })
+    ).toBe(true);
+
+    expect(
+      isLongTouchSwipe({
+        velocityPxPerMs: 1.5,
+        dragDistancePx: 300,
+        viewportHeight: 0,
+      })
+    ).toBe(false);
+  });
+
+  it("caps long flings within 0.85x viewport travel without snapping backward", () => {
+    expect(
+      computeBoundedTouchSwipeTarget({
+        startScrollTop: 1000,
+        currentScrollTop: 1200,
+        viewportHeight: 800,
+        maxScrollTop: 8000,
+        direction: 1,
+      })
+    ).toBe(1680);
+
+    expect(
+      computeBoundedTouchSwipeTarget({
+        startScrollTop: 2000,
+        currentScrollTop: 1800,
+        viewportHeight: 800,
+        maxScrollTop: 8000,
+        direction: -1,
+      })
+    ).toBe(1320);
+
+    // Already dragged past 1680: keep currentScrollTop rather than pulling back
+    expect(
+      computeBoundedTouchSwipeTarget({
+        startScrollTop: 1000,
+        currentScrollTop: 1750,
+        viewportHeight: 800,
+        maxScrollTop: 8000,
+        direction: 1,
+      })
+    ).toBe(1750);
+
+    // Clamps cleanly at document boundaries [0, maxScrollTop]
+    expect(
+      computeBoundedTouchSwipeTarget({
+        startScrollTop: 200,
+        currentScrollTop: 100,
+        viewportHeight: 800,
+        maxScrollTop: 8000,
+        direction: -1,
+      })
+    ).toBe(0);
   });
 });

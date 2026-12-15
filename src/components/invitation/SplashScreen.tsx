@@ -158,8 +158,12 @@ export function SplashScreen({
           THE WEDDING OF
         </p>
 
-        <h1 className="mt-4 font-script text-[44px] leading-tight text-[#f4f1ea]">
-          Nisa &amp; Reyfaldi
+        <h1 className="mt-4 flex flex-col items-center font-script text-[44px] leading-[1.05] text-[#f4f1ea]">
+          <span>Nisa</span>
+          <span className="my-0.5 text-[32px] leading-none text-[#f0d891]">
+            &amp;
+          </span>
+          <span>Reyfaldi</span>
         </h1>
 
         <p className="mt-3 font-serif text-xs tracking-[0.26em] text-[#f0d891]/85">
@@ -178,33 +182,33 @@ export function SplashScreen({
         )}
       </div>
 
-      <div className="relative z-10 flex min-h-[60px] w-full flex-col items-center justify-center">
-        {!isReady ? (
-          <div className="flex w-48 flex-col items-center gap-2.5">
-            <span className="font-serif text-2xl font-bold tabular-nums tracking-[0.12em] text-[#f0d891]">
-              {counter}
-            </span>
-            <div className="h-[2px] w-full overflow-hidden rounded-full bg-[#f4f1ea]/15">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[#c59b4e] to-[#f0d891]"
-                style={{ width: `${counter}%` }}
-              />
-            </div>
-            <p className="font-serif text-[10px] tracking-[0.22em] uppercase text-[#f4f1ea]/60">
-              Memuat Undangan
-            </p>
-          </div>
-        ) : (
-          <Button
-            type="button"
-            variant="gold"
-            size="lg"
-            onClick={handleOpen}
-            className="min-w-[205px] shadow-[0_8px_28px_rgba(197,155,78,0.32)]"
-          >
-            Buka Undangan
-          </Button>
-        )}
+      <div className="relative z-10 grid min-h-[64px] w-full place-items-center overflow-hidden">
+        <span
+          aria-hidden={isReady}
+          className={`col-start-1 row-start-1 font-serif text-2xl font-bold tabular-nums tracking-[0.12em] text-[#f0d891] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:duration-0 ${
+            isReady
+              ? "pointer-events-none -translate-y-4 opacity-0"
+              : "translate-y-0 opacity-100"
+          }`}
+        >
+          {counter}
+        </span>
+
+        <Button
+          type="button"
+          variant="gold"
+          size="lg"
+          onClick={handleOpen}
+          tabIndex={isReady ? 0 : -1}
+          aria-hidden={!isReady}
+          className={`col-start-1 row-start-1 min-w-[205px] shadow-[0_8px_28px_rgba(197,155,78,0.32)] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:duration-0 ${
+            isReady
+              ? "translate-y-0 opacity-100"
+              : "pointer-events-none translate-y-8 opacity-0"
+          }`}
+        >
+          Buka Undangan
+        </Button>
       </div>
     </div>
   );

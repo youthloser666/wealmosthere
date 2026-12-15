@@ -5,6 +5,11 @@ import {
   lookupGuestDisplayName,
 } from "@/lib/invitation-data";
 import { normalizePublicBaseUrl } from "@/lib/whatsapp-share";
+import {
+  buildInvitationTitle,
+  INVITATION_BASE_TITLE,
+  INVITATION_META_DESCRIPTION,
+} from "@/lib/invitation-metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -24,11 +29,8 @@ export async function generateMetadata({
   );
   const pageUrl = `${baseUrl}/i/${token}`;
   const ogImageUrl = `${baseUrl}/images/og-preview.jpg`;
-  const title = guestName
-    ? `Undangan Pernikahan Nisa & Reyfaldi — Khusus untuk ${guestName}`
-    : "Nisa & Reyfaldi — The Wedding";
-  const description =
-    "Minggu, 17 Januari 2027 • Joglo Nokerto, Magelang. Buka undangan pribadi untuk melihat jadwal acara, peta lokasi, dan konfirmasi RSVP.";
+  const title = buildInvitationTitle(guestName);
+  const description = INVITATION_META_DESCRIPTION;
 
   return {
     title,
@@ -37,7 +39,7 @@ export async function generateMetadata({
       type: "website",
       locale: "id_ID",
       url: pageUrl,
-      siteName: "Nisa & Reyfaldi — The Wedding",
+      siteName: INVITATION_BASE_TITLE,
       title,
       description,
       images: [
@@ -47,7 +49,7 @@ export async function generateMetadata({
           width: 1200,
           height: 630,
           type: "image/jpeg",
-          alt: "Undangan Pernikahan Nisa & Reyfaldi",
+          alt: title,
         },
       ],
     },

@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CalendarPlus } from "lucide-react";
+import { toast } from "sonner";
+import { downloadWeddingCalendar } from "@/lib/save-the-date";
 import { useScrollParallax } from "@/lib/use-scroll-parallax";
 
 // Target: Minggu, 17 Januari 2027 08:00:00 WIB (UTC+7)
@@ -109,6 +112,21 @@ export function CountdownSection() {
               {remaining.minutes} MENIT MENUJU AKAD
             </p>
           )}
+
+          <button
+            type="button"
+            onClick={() => {
+              downloadWeddingCalendar();
+              toast.success(
+                "Save the Date tersimpan! Buka file kalender untuk mengaktifkan pengingat H-1."
+              );
+            }}
+            aria-label="Simpan jadwal pernikahan ke kalender dengan pengingat H-1"
+            className="mt-5 inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-[#c59b4e]/80 bg-[#c59b4e]/15 px-4 py-2 font-serif text-[12px] tracking-[0.12em] uppercase text-[#f0d891] transition-colors hover:bg-[#c59b4e]/25 active:scale-95"
+          >
+            <CalendarPlus className="h-3.5 w-3.5 shrink-0" />
+            <span>Save the Date</span>
+          </button>
         </div>
       </div>
     </section>

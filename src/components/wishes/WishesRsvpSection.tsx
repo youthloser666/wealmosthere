@@ -1,13 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { Send } from "lucide-react";
+import { Minus, Plus, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Badge } from "@/components/ui/badge";
+import {
+  parseAttendingCount,
+  RSVP_COUNT_MAX,
+  RSVP_COUNT_MIN,
+  sanitizeAttendingCountInput,
+  stepAttendingCount,
+} from "@/lib/rsvp-count";
 import type { RsvpStatus, WishEntry } from "@/lib/supabase/types";
 
 interface WishesRsvpSectionProps {
@@ -32,8 +39,12 @@ export function WishesRsvpSection({
   const [rsvpStatus, setRsvpStatus] = useState<"hadir" | "tidak_hadir">(
     initialRsvpStatus === "tidak_hadir" ? "tidak_hadir" : "hadir"
   );
-  const [attendingCount, setAttendingCount] = useState(
-    initialAttendingCount > 0 ? initialAttendingCount : 1
+  const [attendingCountInput, setAttendingCountInput] = useState(() =>
+    String(
+      parseAttendingCount(
+        String(initialAttendingCount > 0 ? initialAttendingCount : RSVP_COUNT_MIN)
+      )
+    )
   );
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -51,6 +62,9 @@ export function WishesRsvpSection({
       return;
     }
 
+    const resolvedAttendingCount = parseAttendingCount(attendingCountInput);
+    setAttendingCountInput(String(resolvedAttendingCount));
+
     setSubmitting(true);
     try {
       const res = await fetch("/api/wishes", {
@@ -60,7 +74,7 @@ export function WishesRsvpSection({
           token,
           message: trimmed,
           rsvpStatus,
-          attendingCount: rsvpStatus === "hadir" ? attendingCount : 0,
+          attendingCount: rsvpStatus === "hadir" ? resolvedAttendingCount : 0,
         }),
       });
 
@@ -145,18 +159,59 @@ export function WishesRsvpSection({
 
           {rsvpStatus === "hadir" && (
             <div>
-              <label className="mb-1.5 block font-serif text-xs text-[#f4f1ea]/75">
+              <label
+                htmlFor="rsvp-attending-count"
+                className="mb-1.5 block font-serif text-xs text-[#f4f1ea]/75"
+              >
                 Jumlah Tamu Hadir
               </label>
-              <Input
-                type="number"
-                min={1}
-                max={20}
-                value={attendingCount}
-                onChange={(e) =>
-                  setAttendingCount(Math.max(1, Math.min(20, Number(e.target.value) || 1)))
-                }
-              />
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label="Kurangi jumlah tamu"
+                  disabled={parseAttendingCount(attendingCountInput) <= RSVP_COUNT_MIN}
+                  onClick={() =>
+                    setAttendingCountInput(
+                      String(stepAttendingCount(attendingCountInput, -1))
+                    )
+                  }
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#c59b4e]/35 bg-[#151a12] text-[#f0d891] transition-colors hover:bg-[#c59b4e]/20 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+                <Input
+                  id="rsvp-attending-count"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={attendingCountInput}
+                  onChange={(e) =>
+                    setAttendingCountInput(
+                      sanitizeAttendingCountInput(e.target.value)
+                    )
+                  }
+                  onBlur={() =>
+                    setAttendingCountInput(
+                      String(parseAttendingCount(attendingCountInput))
+                    )
+                  }
+                  placeholder="1"
+                  className="text-center tabular-nums"
+                />
+                <button
+                  type="button"
+                  aria-label="Tambah jumlah tamu"
+                  disabled={parseAttendingCount(attendingCountInput) >= RSVP_COUNT_MAX}
+                  onClick={() =>
+                    setAttendingCountInput(
+                      String(stepAttendingCount(attendingCountInput, 1))
+                    )
+                  }
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#c59b4e]/35 bg-[#151a12] text-[#f0d891] transition-colors hover:bg-[#c59b4e]/20 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
             </div>
           )}
 

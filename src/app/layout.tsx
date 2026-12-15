@@ -2,6 +2,10 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Toaster } from "@/components/ui/sonner";
 import { normalizePublicBaseUrl } from "@/lib/whatsapp-share";
+import {
+  INVITATION_BASE_TITLE,
+  INVITATION_META_DESCRIPTION,
+} from "@/lib/invitation-metadata";
 import "./globals.css";
 
 const century = localFont({
@@ -40,20 +44,17 @@ const SITE_BASE_URL = normalizePublicBaseUrl(
 
 const OG_IMAGE_URL = `${SITE_BASE_URL}/images/og-preview.jpg`;
 
-const DEFAULT_DESCRIPTION =
-  "Undangan Pernikahan Nisa Lutfita Sari & M. Reyfaldi Virgiawan • Minggu, 17 Januari 2027 • Joglo Nokerto, Magelang.";
-
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_BASE_URL),
-  title: "Nisa & Reyfaldi — The Wedding",
-  description: DEFAULT_DESCRIPTION,
+  title: INVITATION_BASE_TITLE,
+  description: INVITATION_META_DESCRIPTION,
   openGraph: {
     type: "website",
     locale: "id_ID",
     url: SITE_BASE_URL,
-    siteName: "Nisa & Reyfaldi — The Wedding",
-    title: "Nisa & Reyfaldi — The Wedding",
-    description: DEFAULT_DESCRIPTION,
+    siteName: INVITATION_BASE_TITLE,
+    title: INVITATION_BASE_TITLE,
+    description: INVITATION_META_DESCRIPTION,
     images: [
       {
         url: OG_IMAGE_URL,
@@ -61,14 +62,14 @@ export const metadata: Metadata = {
         width: 1200,
         height: 630,
         type: "image/jpeg",
-        alt: "Undangan Pernikahan Nisa & Reyfaldi",
+        alt: INVITATION_BASE_TITLE,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Nisa & Reyfaldi — The Wedding",
-    description: DEFAULT_DESCRIPTION,
+    title: INVITATION_BASE_TITLE,
+    description: INVITATION_META_DESCRIPTION,
     images: [OG_IMAGE_URL],
   },
 };
