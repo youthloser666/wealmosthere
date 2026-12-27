@@ -25,17 +25,23 @@ export interface MusicPlayerHandle {
   playFromUserGesture: () => void;
 }
 
-export const MusicPlayer = forwardRef<MusicPlayerHandle>(function MusicPlayer(
-  _,
-  ref
-) {
-  const [status, setStatus] = useState<MusicStatus>("idle");
-  const [manualMuted, setManualMuted] = useState(!DEFAULT_SOUND_ENABLED);
+export interface MusicPlayerProps {
+  autoStart?: boolean;
+  placement?: "phone-frame" | "viewport";
+}
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const statusRef = useRef<MusicStatus>("idle");
-  const manualMutedRef = useRef(!DEFAULT_SOUND_ENABLED);
-  const pausedByVisibilityRef = useRef(false);
+export const MusicPlayer = forwardRef<MusicPlayerHandle, MusicPlayerProps>(
+  function MusicPlayer(
+    { autoStart = DEFAULT_SOUND_ENABLED, placement = "phone-frame" },
+    ref
+  ) {
+    const [status, setStatus] = useState<MusicStatus>("idle");
+    const [manualMuted, setManualMuted] = useState(!autoStart);
+
+    const audioRef = useRef<HTMLAudioElement | null>(null);
+    const statusRef = useRef<MusicStatus>("idle");
+    const manualMutedRef = useRef(!autoStart);
+    const pausedByVisibilityRef = useRef(false);
 
   const syncStatus = useCallback((next: MusicStatus) => {
     statusRef.current = next;
@@ -206,11 +212,16 @@ export const MusicPlayer = forwardRef<MusicPlayerHandle>(function MusicPlayer(
 
   const isActive = isMusicButtonActive(status, manualMuted);
 
+  const wrapperClass =
+    placement === "viewport"
+      ? "fixed bottom-5 right-5 z-40"
+      : "fixed bottom-5 right-[max(1rem,calc(50%-215px+1rem))] z-40";
+
   return (
     <div
       data-lenis-prevent
       data-music-toggle="true"
-      className="fixed bottom-5 right-[max(1rem,calc(50%-215px+1rem))] z-40"
+      className={wrapperClass}
     >
       <audio
         ref={audioRef}

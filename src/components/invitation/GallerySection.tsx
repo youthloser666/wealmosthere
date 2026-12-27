@@ -12,18 +12,10 @@ import {
   computePolaroidStackDepth,
   getPolaroidCardRotation,
 } from "@/lib/cover-scroll";
+import { PREWEDDING_GALLERY_IMAGES } from "@/lib/prewedding-gallery";
 import { LUXURY_SCROLL_PACING } from "@/lib/scroll-physics";
 
-const ALL_GALLERY_IMAGES = Array.from({ length: 15 }, (_, index) => {
-  const num = String(index + 1).padStart(2, "0");
-  return {
-    id: num,
-    src: `/images/gallery/gallery-${num}.webp`,
-    alt: `Galeri Prewedding Nisa & Reyfaldi ${num}`,
-  };
-});
-
-const STACK_IMAGES = ALL_GALLERY_IMAGES;
+const STACK_IMAGES = PREWEDDING_GALLERY_IMAGES;
 
 export function GallerySection() {
   const trackRef = useRef<HTMLElement | null>(null);

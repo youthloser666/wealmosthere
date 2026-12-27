@@ -13,6 +13,8 @@
     "wa:blast": "bun run scripts/blast-wa.ts"
   },
   "dependencies": {
+    "@fontsource-variable/cormorant-garamond": "^6.0.0",
+    "@fontsource-variable/inter-tight": "^6.0.0",
     "@radix-ui/react-dialog": "^1.1.14",
     "@radix-ui/react-radio-group": "^1.3.7",
     "@radix-ui/react-slot": "^1.2.3",

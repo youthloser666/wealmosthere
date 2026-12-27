@@ -91,7 +91,7 @@ export default function RootLayout({
       className={`${century.variable} ${waltus.variable} ${tiranti.variable}`}
     >
       <body className="h-full overflow-hidden bg-[#070807] text-[#f4f1ea] antialiased">
-        <div className="mx-auto h-full w-full max-w-[430px] overflow-hidden bg-[#070807] shadow-[0_0_80px_rgba(0,0,0,0.9)]">
+        <div className="h-full w-full overflow-hidden bg-[#070807]">
           {children}
         </div>
         <Toaster />

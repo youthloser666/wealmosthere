@@ -71,12 +71,14 @@ export default async function PersonalizedInvitationPage({
   const data = await loadInvitationData(token);
 
   return (
-    <InvitationView
-      guest={data.guest}
-      token={data.token}
-      tokenInvalid={data.tokenInvalid}
-      initialPhotos={data.initialPhotos}
-      initialWishes={data.initialWishes}
-    />
+    <div className="mx-auto h-full w-full max-w-[430px] overflow-hidden bg-[#070807] shadow-[0_0_80px_rgba(0,0,0,0.9)]">
+      <InvitationView
+        guest={data.guest}
+        token={data.token}
+        tokenInvalid={data.tokenInvalid}
+        initialPhotos={data.initialPhotos}
+        initialWishes={data.initialWishes}
+      />
+    </div>
   );
 }

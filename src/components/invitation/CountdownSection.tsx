@@ -3,40 +3,16 @@
 import { useEffect, useState } from "react";
 import { CalendarPlus } from "lucide-react";
 import { toast } from "sonner";
+import {
+  computeWeddingCountdown,
+  type WeddingCountdown,
+} from "@/lib/countdown";
 import { openSaveTheDateCalendar } from "@/lib/save-the-date";
 import { useScrollParallax } from "@/lib/use-scroll-parallax";
 
-// Target: Minggu, 17 Januari 2027 08:00:00 WIB (UTC+7)
-const WEDDING_TARGET_MS = new Date("2027-01-17T08:00:00+07:00").getTime();
-
-interface TimeRemaining {
-  days: string;
-  hours: string;
-  minutes: string;
-  isPassed: boolean;
-}
-
-function computeRemaining(nowMs: number): TimeRemaining {
-  const diff = WEDDING_TARGET_MS - nowMs;
-  if (diff <= 0) {
-    return { days: "00", hours: "00", minutes: "00", isPassed: true };
-  }
-  const totalMinutes = Math.floor(diff / 60_000);
-  const days = Math.floor(totalMinutes / (60 * 24));
-  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
-  const minutes = totalMinutes % 60;
-
-  return {
-    days: String(days).padStart(2, "0"),
-    hours: String(hours).padStart(2, "0"),
-    minutes: String(minutes).padStart(2, "0"),
-    isPassed: false,
-  };
-}
-
 export function CountdownSection() {
-  const [remaining, setRemaining] = useState<TimeRemaining>(() =>
-    computeRemaining(Date.now())
+  const [remaining, setRemaining] = useState<WeddingCountdown>(() =>
+    computeWeddingCountdown(Date.now())
   );
 
   const { sectionRef, bgRef, contentRef } = useScrollParallax({
@@ -45,7 +21,7 @@ export function CountdownSection() {
   });
 
   useEffect(() => {
-    const update = () => setRemaining(computeRemaining(Date.now()));
+    const update = () => setRemaining(computeWeddingCountdown(Date.now()));
     update();
     const timer = window.setInterval(update, 30_000);
     return () => window.clearInterval(timer);

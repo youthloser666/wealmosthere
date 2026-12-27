@@ -20,6 +20,9 @@
 :root {
   --background: #070807;
   --foreground: #f4f1ea;
+  --bottega-ease: cubic-bezier(0.24, 1, 0.52, 1);
+  --font-bottega-sans: "Inter Tight Variable", "FormaDJRVariable", "Helvetica Neue", Arial, sans-serif;
+  --font-bottega-serif: "Cormorant Garamond Variable", "FreightBigPro", var(--font-century), Georgia, serif;
 }
 
 html {
@@ -103,4 +106,78 @@ body {
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Scoped Bottega53-inspired editorial contact-sheet utilities for "/" only */
+.hub-grotesk {
+  font-family: var(--font-bottega-sans);
+}
+
+.hub-serif {
+  font-family: var(--font-bottega-serif);
+}
+
+.writing-vertical {
+  writing-mode: vertical-lr;
+}
+
+.contact-sheet-zoom {
+  transition: transform 1.3s var(--bottega-ease);
+  will-change: transform;
+}
+
+.shrink-underline {
+  position: relative;
+  display: inline-block;
+  font-variation-settings: "wght" 640;
+  transition: font-variation-settings 0.3s linear, font-weight 0.3s linear;
+}
+
+.shrink-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background-color: currentColor;
+  transition: width 0.3s linear;
+}
+
+@media (hover: hover) {
+  .shrink-underline:hover {
+    font-variation-settings: "wght" 240;
+    font-weight: 240;
+  }
+
+  .shrink-underline:hover::after {
+    width: 0;
+  }
+}
+
+@keyframes bottegaSpreadFade {
+  from {
+    opacity: 0;
+    transform: scale(1.015);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.bottega-spread-fade {
+  animation: bottegaSpreadFade 0.6s var(--bottega-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-sheet-zoom,
+  .shrink-underline,
+  .shrink-underline::after {
+    transition: none;
+  }
+
+  .bottega-spread-fade {
+    animation: none;
+  }
 }

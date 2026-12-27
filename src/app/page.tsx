@@ -1,16 +1,16 @@
-import { InvitationView } from "@/components/invitation/InvitationView";
+import "@fontsource-variable/inter-tight";
+import "@fontsource-variable/cormorant-garamond";
+import "@fontsource-variable/cormorant-garamond/wght-italic.css";
+import { WeddingHubView } from "@/components/hub/WeddingHubView";
 import { loadInvitationData } from "@/lib/invitation-data";
 
 export const dynamic = "force-dynamic";
 
-export default async function PublicInvitationPage() {
+export default async function PublicWeddingHubPage() {
   const data = await loadInvitationData();
 
   return (
-    <InvitationView
-      guest={data.guest}
-      token={data.token}
-      tokenInvalid={data.tokenInvalid}
+    <WeddingHubView
       initialPhotos={data.initialPhotos}
       initialWishes={data.initialWishes}
     />
