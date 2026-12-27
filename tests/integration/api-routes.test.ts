@@ -74,7 +74,7 @@ describe("API routes", () => {
     expect(json.error.code).toBe("QUOTA_EXHAUSTED");
   });
 
-  it("POST /api/dispocam/sign allows webp/jpg/jpeg fallback and converts to webp", async () => {
+  it("POST /api/dispocam/sign allows webp/jpg/jpeg formats for Android and iPhone", async () => {
     mockFrom.mockReturnValue({
       select: () => ({
         eq: () => ({
@@ -97,9 +97,60 @@ describe("API routes", () => {
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.allowedFormats).toBe("webp,jpg,jpeg");
-    expect(json.format).toBe("webp");
+    expect(json.format).toBeUndefined();
     expect(typeof json.signature).toBe("string");
     expect(json.signature.length).toBeGreaterThan(10);
+  });
+
+  it("POST /api/dispocam/commit accepts valid .jpg and .webp Cloudinary URLs and rejects .png", async () => {
+    mockRpc.mockResolvedValue({
+      data: {
+        photo: { id: "p1" },
+        quota: { used: 2, limit: 5 },
+      },
+      error: null,
+    });
+
+    const { POST } = await import("@/app/api/dispocam/commit/route");
+
+    const jpgRes = await POST(
+      new Request("http://localhost/api/dispocam/commit", {
+        method: "POST",
+        body: JSON.stringify({
+          token: "abc1234567",
+          cloudinaryPublicId: "wealmosthere/dispocam/iphone",
+          secureUrl: "https://res.cloudinary.com/demo/image/upload/v1/iphone.jpg",
+          bytes: 650000,
+        }),
+      })
+    );
+    expect(jpgRes.status).toBe(201);
+
+    const webpRes = await POST(
+      new Request("http://localhost/api/dispocam/commit", {
+        method: "POST",
+        body: JSON.stringify({
+          token: "abc1234567",
+          cloudinaryPublicId: "wealmosthere/dispocam/android",
+          secureUrl: "https://res.cloudinary.com/demo/image/upload/v1/android.webp",
+          bytes: 720000,
+        }),
+      })
+    );
+    expect(webpRes.status).toBe(201);
+
+    const pngRes = await POST(
+      new Request("http://localhost/api/dispocam/commit", {
+        method: "POST",
+        body: JSON.stringify({
+          token: "abc1234567",
+          cloudinaryPublicId: "wealmosthere/dispocam/raw",
+          secureUrl: "https://res.cloudinary.com/demo/image/upload/v1/raw.png",
+          bytes: 720000,
+        }),
+      })
+    );
+    expect(pngRes.status).toBe(400);
   });
 
   it("POST /api/dispocam/commit cleans up Cloudinary orphan when RPC throws QUOTA_EXHAUSTED", async () => {

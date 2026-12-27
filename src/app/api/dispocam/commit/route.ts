@@ -3,7 +3,7 @@ import { getSupabaseServerClient, isSupabaseConfigured } from "@/lib/supabase/se
 import {
   deleteCloudinaryAsset,
   getCloudinaryConfig,
-  isValidCloudinaryWebpUrl,
+  isValidCloudinaryDispocamUrl,
 } from "@/lib/cloudinary";
 import { normalizeInviteToken } from "@/lib/normalize";
 import { dispocamCommitSchema } from "@/lib/validators";
@@ -40,12 +40,12 @@ export async function POST(request: Request) {
   }
 
   const { cloudName } = getCloudinaryConfig();
-  if (!isValidCloudinaryWebpUrl(parsed.data.secureUrl, cloudName)) {
+  if (!isValidCloudinaryDispocamUrl(parsed.data.secureUrl, cloudName)) {
     return NextResponse.json(
       {
         error: {
           code: "VALIDATION_ERROR",
-          message: "URL gambar harus berupa file WebP dari Cloudinary yang valid.",
+          message: "URL gambar harus berupa file WebP/JPEG dari Cloudinary yang valid.",
         },
       },
       { status: 400 }

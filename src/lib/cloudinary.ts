@@ -51,6 +51,24 @@ export function isValidCloudinaryWebpUrl(
   }
 }
 
+export function isValidCloudinaryDispocamUrl(
+  secureUrl: string,
+  cloudName: string
+): boolean {
+  try {
+    const url = new URL(secureUrl);
+    if (url.protocol !== "https:" || url.hostname !== "res.cloudinary.com") {
+      return false;
+    }
+    if (!url.pathname.startsWith(`/${cloudName}/`)) {
+      return false;
+    }
+    return /\.(webp|jpe?g)$/i.test(url.pathname);
+  } catch {
+    return false;
+  }
+}
+
 export async function deleteCloudinaryAsset(publicId: string): Promise<void> {
   try {
     const { cloudName, apiKey, apiSecret } = getCloudinaryConfig();
