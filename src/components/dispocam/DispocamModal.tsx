@@ -15,7 +15,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
+  DISPOCAM_FILTER_OPTIONS,
+  applyFilterToImageData,
+  getFilterOption,
+  type DispocamFilterId,
+} from "@/lib/dispocam-filters";
+import { createDispocamRenderer } from "@/lib/dispocam-webgl";
+import {
   captureAndCompressVideoFrame,
+  computeScaledDimensions,
   type CompressedWebpResult,
 } from "@/lib/webp-compress";
 import type { WallPhoto } from "@/lib/supabase/types";
@@ -37,6 +45,7 @@ export function DispocamModal({
 }: DispocamModalProps) {
   const [open, setOpen] = useState(false);
   const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
+  const [selectedFilter, setSelectedFilter] = useState<DispocamFilterId>("none");
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [captured, setCaptured] = useState<CompressedWebpResult | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -45,7 +54,10 @@ export function DispocamModal({
   const [uploading, setUploading] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const selectedFilterRef = useRef<DispocamFilterId>(selectedFilter);
+  selectedFilterRef.current = selectedFilter;
 
   const remaining = Math.max(0, quotaLimit - quotaUsed);
 
@@ -118,6 +130,68 @@ export function DispocamModal({
     };
   }, [previewUrl]);
 
+  // Live filtered preview loop (WebGL primary, automatic 2D Canvas fallback).
+  // Completely paused when NO FILTER is selected for 0% GPU overhead.
+  const filterPreviewActive =
+    open && !captured && !cameraError && selectedFilter !== "none";
+
+  useEffect(() => {
+    if (!filterPreviewActive) return;
+
+    const canvas = previewCanvasRef.current;
+    if (!canvas) return;
+
+    const glRenderer = createDispocamRenderer(canvas);
+    const fallbackCtx = glRenderer ? null : canvas.getContext("2d");
+    let rafId = 0;
+    let active = true;
+
+    const renderLoop = (now: number) => {
+      if (!active) return;
+
+      const video = videoRef.current;
+      const filterId = selectedFilterRef.current;
+      if (
+        video &&
+        filterId !== "none" &&
+        video.readyState >= 2 &&
+        video.videoWidth > 0 &&
+        video.videoHeight > 0
+      ) {
+        const maxEdge = glRenderer ? 720 : 360;
+        const { width, height } = computeScaledDimensions(
+          video.videoWidth,
+          video.videoHeight,
+          maxEdge
+        );
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+
+        const grainSeed = Math.floor(now / 125);
+        if (glRenderer) {
+          glRenderer.render(video, filterId, grainSeed);
+        } else if (fallbackCtx) {
+          fallbackCtx.drawImage(video, 0, 0, width, height);
+          const imageData = fallbackCtx.getImageData(0, 0, width, height);
+          applyFilterToImageData(imageData, filterId, grainSeed);
+          fallbackCtx.putImageData(imageData, 0, 0);
+        }
+      }
+
+      rafId = window.requestAnimationFrame(renderLoop);
+    };
+
+    rafId = window.requestAnimationFrame(renderLoop);
+
+    return () => {
+      active = false;
+      window.cancelAnimationFrame(rafId);
+      glRenderer?.dispose();
+    };
+  }, [filterPreviewActive]);
+
   const handleOpenClick = () => {
     if (!token) {
       toast.error("Buka tautan undangan pribadi dari WhatsApp untuk memakai Dispocam.");
@@ -133,7 +207,10 @@ export function DispocamModal({
   const handleCapture = async () => {
     if (!videoRef.current) return;
     try {
-      const result = await captureAndCompressVideoFrame(videoRef.current);
+      const result = await captureAndCompressVideoFrame(
+        videoRef.current,
+        selectedFilter
+      );
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       setPreviewUrl(URL.createObjectURL(result.blob));
       setCaptured(result);
@@ -213,6 +290,7 @@ export function DispocamModal({
       setConfirmOpen(false);
       setCaption("");
       handleRetake();
+      setSelectedFilter("none");
       setOpen(false);
     } catch (err) {
       toast.error(
@@ -273,6 +351,7 @@ export function DispocamModal({
         onOpenChange={(nextOpen) => {
           if (!nextOpen) {
             handleRetake();
+            setSelectedFilter("none");
             stopCamera();
           }
           setOpen(nextOpen);
@@ -305,14 +384,49 @@ export function DispocamModal({
                     </Button>
                   </div>
                 ) : (
-                  <video
-                    ref={videoRef}
-                    playsInline
-                    muted
-                    autoPlay
-                    className="h-full w-full object-cover"
-                  />
+                  <>
+                    <video
+                      ref={videoRef}
+                      playsInline
+                      muted
+                      autoPlay
+                      className="h-full w-full object-cover"
+                    />
+                    <canvas
+                      ref={previewCanvasRef}
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-0 h-full w-full object-cover ${
+                        selectedFilter === "none" ? "hidden" : "block"
+                      }`}
+                    />
+                  </>
                 )}
+              </div>
+
+              <div
+                role="radiogroup"
+                aria-label="Pilih filter kamera"
+                className="grid grid-cols-4 gap-1.5"
+              >
+                {DISPOCAM_FILTER_OPTIONS.map((option) => {
+                  const active = option.id === selectedFilter;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setSelectedFilter(option.id)}
+                      className={`min-h-[38px] rounded-xl border px-1.5 py-2 text-[10px] font-semibold tracking-[0.06em] transition-colors ${
+                        active
+                          ? "border-[#c59b4e] bg-[#c59b4e] text-[#0b0e0a]"
+                          : "border-[#c59b4e]/35 bg-[#131811] text-[#f4f1ea]/80 hover:border-[#c59b4e]/70 hover:text-[#f4f1ea]"
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="flex items-center justify-between gap-2">
@@ -351,6 +465,9 @@ export function DispocamModal({
                   />
                 )}
                 <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/75 px-2.5 py-1 text-[11px] text-[#f0d891]">
+                  {captured.filterId !== "none"
+                    ? `${getFilterOption(captured.filterId).label} • `
+                    : ""}
                   WebP • {Math.round(captured.bytes / 1024)} KB
                 </span>
               </div>

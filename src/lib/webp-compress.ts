@@ -1,9 +1,13 @@
+import type { DispocamFilterId } from "@/lib/dispocam-filters";
+import { renderFilteredFrame } from "@/lib/dispocam-webgl";
+
 export interface CompressedWebpResult {
   blob: Blob;
   width: number;
   height: number;
   bytes: number;
   qualityUsed: number;
+  filterId: DispocamFilterId;
 }
 
 const MAX_EDGE_PX = 1600;
@@ -48,11 +52,12 @@ function canvasToWebpBlob(
 }
 
 /**
- * Captures the current live video frame, scales down to <= 1600px,
- * and iteratively encodes to WebP keeping file size <= 300 KB when possible.
+ * Captures the current live video frame, optionally applies the selected DNG film filter,
+ * scales down to <= 1600px, and iteratively encodes to WebP keeping size <= 300 KB when possible.
  */
 export async function captureAndCompressVideoFrame(
-  video: HTMLVideoElement
+  video: HTMLVideoElement,
+  filterId: DispocamFilterId = "none"
 ): Promise<CompressedWebpResult> {
   const sourceWidth = video.videoWidth;
   const sourceHeight = video.videoHeight;
@@ -66,12 +71,22 @@ export async function captureAndCompressVideoFrame(
   canvas.width = width;
   canvas.height = height;
 
-  const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    throw new Error("Canvas context tidak tersedia");
+  if (filterId === "none") {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      throw new Error("Canvas context tidak tersedia");
+    }
+    ctx.drawImage(video, 0, 0, width, height);
+  } else {
+    renderFilteredFrame(
+      video,
+      canvas,
+      filterId,
+      width,
+      height,
+      Math.floor(Math.random() * 1000) + 1
+    );
   }
-
-  ctx.drawImage(video, 0, 0, width, height);
 
   const qualities = [0.8, 0.72, 0.65];
   let chosenBlob: Blob | null = null;
@@ -96,5 +111,6 @@ export async function captureAndCompressVideoFrame(
     height,
     bytes: chosenBlob.size,
     qualityUsed: chosenQuality,
+    filterId,
   };
 }
