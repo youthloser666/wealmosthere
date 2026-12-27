@@ -37,18 +37,18 @@ describe("inviteToken helpers", () => {
 });
 
 describe("computeScaledDimensions", () => {
-  it("scales landscape and portrait dimensions within max 1600px", () => {
+  it("scales landscape and portrait dimensions within max 2400px", () => {
     expect(computeScaledDimensions(4000, 3000)).toEqual({
-      width: 1600,
-      height: 1200,
+      width: 2400,
+      height: 1800,
+    });
+    expect(computeScaledDimensions(2160, 3840)).toEqual({
+      width: 1350,
+      height: 2400,
     });
     expect(computeScaledDimensions(1080, 1920)).toEqual({
-      width: 900,
-      height: 1600,
-    });
-    expect(computeScaledDimensions(1200, 900)).toEqual({
-      width: 1200,
-      height: 900,
+      width: 1080,
+      height: 1920,
     });
   });
 });

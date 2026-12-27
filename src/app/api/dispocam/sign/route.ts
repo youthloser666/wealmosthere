@@ -72,12 +72,14 @@ export async function POST(request: Request) {
   const timestamp = Math.floor(Date.now() / 1000);
   const folder = "wealmosthere/dispocam";
   const tags = `dispocam,guest_${guest.id}`;
-  const allowedFormats = "webp";
+  const allowedFormats = "webp,jpg,jpeg";
+  const format = "webp";
 
   const signature = createCloudinaryUploadSignature(
     {
       allowed_formats: allowedFormats,
       folder,
+      format,
       tags,
       timestamp,
     },
@@ -92,5 +94,6 @@ export async function POST(request: Request) {
     folder,
     tags,
     allowedFormats,
+    format,
   });
 }

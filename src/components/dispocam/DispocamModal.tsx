@@ -24,6 +24,7 @@ import { createDispocamRenderer } from "@/lib/dispocam-webgl";
 import {
   captureAndCompressVideoFrame,
   computeScaledDimensions,
+  shouldMirrorLivePreview,
   type CompressedWebpResult,
 } from "@/lib/webp-compress";
 import type { WallPhoto } from "@/lib/supabase/types";
@@ -87,8 +88,8 @@ export function DispocamModal({
         const stream = await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: { ideal: mode },
-            width: { ideal: 1600 },
-            height: { ideal: 1200 },
+            width: { ideal: 2560 },
+            height: { ideal: 1920 },
           },
           audio: false,
         });
@@ -242,14 +243,19 @@ export function DispocamModal({
         throw new Error(signJson.error?.message ?? "Kuota foto tidak mencukupi.");
       }
 
+      const filename =
+        captured.mimeType === "image/webp" ? "dispocam.webp" : "dispocam.jpg";
       const formData = new FormData();
-      formData.append("file", captured.blob, "dispocam.webp");
+      formData.append("file", captured.blob, filename);
       formData.append("api_key", signJson.apiKey);
       formData.append("timestamp", String(signJson.timestamp));
       formData.append("signature", signJson.signature);
       formData.append("folder", signJson.folder);
       formData.append("tags", signJson.tags);
       formData.append("allowed_formats", signJson.allowedFormats);
+      if (signJson.format) {
+        formData.append("format", signJson.format);
+      }
 
       const uploadRes = await fetch(
         `https://api.cloudinary.com/v1_1/${signJson.cloudName}/image/upload`,
@@ -261,7 +267,10 @@ export function DispocamModal({
 
       const uploadJson = await uploadRes.json();
       if (!uploadRes.ok || !uploadJson.secure_url || !uploadJson.public_id) {
-        throw new Error("Gagal mengunggah foto ke penyimpanan media.");
+        throw new Error(
+          uploadJson.error?.message ??
+            "Gagal mengunggah foto ke penyimpanan media."
+        );
       }
 
       const commitRes = await fetch("/api/dispocam/commit", {
@@ -390,14 +399,16 @@ export function DispocamModal({
                       playsInline
                       muted
                       autoPlay
-                      className="h-full w-full object-cover"
+                      className={`h-full w-full object-cover ${
+                        shouldMirrorLivePreview(facingMode) ? "-scale-x-100" : ""
+                      }`}
                     />
                     <canvas
                       ref={previewCanvasRef}
                       aria-hidden="true"
                       className={`pointer-events-none absolute inset-0 h-full w-full object-cover ${
-                        selectedFilter === "none" ? "hidden" : "block"
-                      }`}
+                        shouldMirrorLivePreview(facingMode) ? "-scale-x-100" : ""
+                      } ${selectedFilter === "none" ? "hidden" : "block"}`}
                     />
                   </>
                 )}
@@ -468,7 +479,10 @@ export function DispocamModal({
                   {captured.filterId !== "none"
                     ? `${getFilterOption(captured.filterId).label} • `
                     : ""}
-                  WebP • {Math.round(captured.bytes / 1024)} KB
+                  {captured.mimeType === "image/webp" ? "WebP" : "JPEG"} •{" "}
+                  {captured.bytes >= 1_048_576
+                    ? `${(captured.bytes / 1_048_576).toFixed(2)} MB`
+                    : `${Math.round(captured.bytes / 1024)} KB`}
                 </span>
               </div>
 

@@ -74,6 +74,34 @@ describe("API routes", () => {
     expect(json.error.code).toBe("QUOTA_EXHAUSTED");
   });
 
+  it("POST /api/dispocam/sign allows webp/jpg/jpeg fallback and converts to webp", async () => {
+    mockFrom.mockReturnValue({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({
+            data: { id: "g1", quota_limit: 5, quota_used: 1 },
+            error: null,
+          }),
+        }),
+      }),
+    });
+
+    const { POST } = await import("@/app/api/dispocam/sign/route");
+    const res = await POST(
+      new Request("http://localhost/api/dispocam/sign", {
+        method: "POST",
+        body: JSON.stringify({ token: "abc1234567" }),
+      })
+    );
+
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.allowedFormats).toBe("webp,jpg,jpeg");
+    expect(json.format).toBe("webp");
+    expect(typeof json.signature).toBe("string");
+    expect(json.signature.length).toBeGreaterThan(10);
+  });
+
   it("POST /api/dispocam/commit cleans up Cloudinary orphan when RPC throws QUOTA_EXHAUSTED", async () => {
     mockRpc.mockResolvedValue({
       data: null,
