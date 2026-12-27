@@ -1,18 +1,22 @@
 "use client";
 
+import Link from "next/link";
 import { useRealtimeWallPhotos } from "@/lib/use-realtime-wall-photos";
 import type { WallPhoto } from "@/lib/supabase/types";
 
 interface WallOfFameSectionProps {
   initialPhotos: WallPhoto[];
   injectedPhoto?: WallPhoto | null;
+  guestId?: string | null;
 }
 
 export function WallOfFameSection({
   initialPhotos,
   injectedPhoto,
+  guestId,
 }: WallOfFameSectionProps) {
-  const photos = useRealtimeWallPhotos(initialPhotos, injectedPhoto);
+  const photos = useRealtimeWallPhotos(initialPhotos, injectedPhoto, guestId);
+  const isPrivateScope = guestId !== undefined;
 
   return (
     <section
@@ -21,16 +25,26 @@ export function WallOfFameSection({
     >
       <div className="mb-6 flex flex-col items-center text-center">
         <p className="font-serif text-[11px] tracking-[0.26em] uppercase text-[#c59b4e]">
-          Wall Of Fame
+          {isPrivateScope ? "Galeri Kamu" : "Wall Of Fame"}
         </p>
         <h2 className="mt-1 font-display-script text-[36px] leading-tight">
-          Kenangan Tamu
+          {isPrivateScope ? "Foto Dispocam Kamu" : "Kenangan Tamu"}
         </h2>
+        {isPrivateScope && (
+          <Link
+            href="/"
+            className="mt-2 font-serif text-xs text-[#c59b4e]/85 underline underline-offset-4 transition-colors hover:text-[#f0d891]"
+          >
+            Lihat foto seluruh tamu di halaman utama →
+          </Link>
+        )}
       </div>
 
       {photos.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#c59b4e]/35 bg-[#0f130d] px-5 py-10 text-center font-serif text-sm text-[#f4f1ea]/70">
-          Belum ada foto Dispocam. Jadilah tamu pertama yang mengabadikan momen!
+          {isPrivateScope
+            ? "Belum ada foto Dispocam dari undanganmu. Yuk abadikan momen spesialmu lewat kamera di atas!"
+            : "Belum ada foto Dispocam. Jadilah tamu pertama yang mengabadikan momen!"}
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3">

@@ -1,6 +1,7 @@
 "use client";
 
 import Lenis from "lenis";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { BottegaFooter } from "@/components/hub/BottegaFooter";
@@ -14,6 +15,7 @@ import {
   ContactSheetGrid,
   type ContactSheetItem,
 } from "@/components/hub/ContactSheetGrid";
+import { SpinText } from "@/components/hub/SpinText";
 import { computeWeddingCountdown } from "@/lib/countdown";
 import {
   AUDIO_SRC,
@@ -32,6 +34,12 @@ import {
   stepGalleryIndex,
   type HubFilter,
 } from "@/lib/wedding-hub";
+import {
+  WISHES_PER_PAGE,
+  getVisiblePageNumbers,
+  getWishPageSlice,
+  resolveHubWishesPerPage,
+} from "@/lib/wishes-pagination";
 import type { WallPhoto, WishEntry } from "@/lib/supabase/types";
 
 interface WeddingHubViewProps {
@@ -57,11 +65,17 @@ export function WeddingHubView({
 
   const [activeFilter, setActiveFilter] = useState<HubFilter>("all");
   const [veilVisible, setVeilVisible] = useState(false);
+  const [veilTiming, setVeilTiming] = useState<{ inMs: number; outMs: number }>({
+    inMs: BOTTEGA_MOTION.filterVeilInMs,
+    outMs: BOTTEGA_MOTION.filterVeilOutMs,
+  });
   const [menuOpen, setMenuOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [activeSpread, setActiveSpread] = useState<ActiveSpreadState | null>(
     null
   );
+  const [spreadDirection, setSpreadDirection] = useState<-1 | 0 | 1>(0);
+  const [spreadTransitioning, setSpreadTransitioning] = useState(false);
   const [footerVisible, setFooterVisible] = useState(false);
   const [wishesRevealed, setWishesRevealed] = useState(false);
 
@@ -69,6 +83,8 @@ export function WeddingHubView({
     formatCountdownCompact(computeWeddingCountdown(Date.now()))
   );
   const [wishes, setWishes] = useState<WishEntry[]>(initialWishes);
+  const [hubWishesPerPage, setHubWishesPerPage] = useState<number>(WISHES_PER_PAGE);
+  const [wishesPage, setWishesPage] = useState(1);
   const [hasMoreWishes, setHasMoreWishes] = useState(
     initialWishes.length >= 50
   );
@@ -85,8 +101,11 @@ export function WeddingHubView({
   const footerRef = useRef<HTMLElement | null>(null);
   const wishesRef = useRef<HTMLElement | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
+  const savedScrollTopRef = useRef<number>(0);
+  const spreadTransitioningRef = useRef(false);
   const veilSwapTimerRef = useRef<number | null>(null);
   const veilEndTimerRef = useRef<number | null>(null);
+  const veilReleaseTimerRef = useRef<number | null>(null);
 
   const overlayActive =
     preloaderMounted || menuOpen || filterOpen || Boolean(activeSpread);
@@ -145,17 +164,37 @@ export function WeddingHubView({
     return () => window.clearInterval(timer);
   }, []);
 
-  // Clean up any pending category white-veil timers on unmount
+  // Sync responsive Hub wishes page size (5 mobile / 6 tablet / 9 desktop = 3 rows)
+  useEffect(() => {
+    const syncPerPage = () => {
+      setHubWishesPerPage(resolveHubWishesPerPage(window.innerWidth));
+    };
+    syncPerPage();
+    window.addEventListener("resize", syncPerPage);
+    return () => window.removeEventListener("resize", syncPerPage);
+  }, []);
+
+  const clearVeilTimers = useCallback(() => {
+    if (veilSwapTimerRef.current !== null) {
+      window.clearTimeout(veilSwapTimerRef.current);
+      veilSwapTimerRef.current = null;
+    }
+    if (veilEndTimerRef.current !== null) {
+      window.clearTimeout(veilEndTimerRef.current);
+      veilEndTimerRef.current = null;
+    }
+    if (veilReleaseTimerRef.current !== null) {
+      window.clearTimeout(veilReleaseTimerRef.current);
+      veilReleaseTimerRef.current = null;
+    }
+  }, []);
+
+  // Clean up any pending white-veil timers on unmount
   useEffect(() => {
     return () => {
-      if (veilSwapTimerRef.current !== null) {
-        window.clearTimeout(veilSwapTimerRef.current);
-      }
-      if (veilEndTimerRef.current !== null) {
-        window.clearTimeout(veilEndTimerRef.current);
-      }
+      clearVeilTimers();
     };
-  }, []);
+  }, [clearVeilTimers]);
 
   // Desktop Lenis smooth wheel scroll (syncTouch: false preserves native mobile FPS)
   useEffect(() => {
@@ -250,7 +289,94 @@ export function WeddingHubView({
     return () => observer.disconnect();
   }, []);
 
+  const restoreSavedScrollTop = useCallback(() => {
+    const saved = savedScrollTopRef.current;
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = saved;
+    }
+    lenisRef.current?.scrollTo(saved, { immediate: true });
+    window.requestAnimationFrame(() => {
+      if (scrollRef.current) {
+        scrollRef.current.scrollTop = saved;
+      }
+      lenisRef.current?.scrollTo(saved, { immediate: true });
+    });
+  }, []);
+
+  const handleOpenSpread = useCallback(
+    (items: readonly ContactSheetItem[], index: number) => {
+      if (spreadTransitioningRef.current) return;
+      savedScrollTopRef.current = scrollRef.current?.scrollTop ?? 0;
+      setSpreadDirection(0);
+
+      const prefersReducedMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      if (prefersReducedMotion) {
+        setActiveSpread({ items, index });
+        return;
+      }
+
+      clearVeilTimers();
+      spreadTransitioningRef.current = true;
+      setSpreadTransitioning(true);
+      setVeilTiming({
+        inMs: BOTTEGA_MOTION.spreadVeilInMs,
+        outMs: BOTTEGA_MOTION.spreadVeilOutMs,
+      });
+      setVeilVisible(true);
+      veilSwapTimerRef.current = window.setTimeout(() => {
+        setActiveSpread({ items, index });
+        veilEndTimerRef.current = window.setTimeout(() => {
+          setVeilVisible(false);
+        }, 30);
+        veilReleaseTimerRef.current = window.setTimeout(() => {
+          spreadTransitioningRef.current = false;
+          setSpreadTransitioning(false);
+        }, BOTTEGA_MOTION.spreadVeilOutMs + 40);
+      }, BOTTEGA_MOTION.spreadVeilInMs);
+    },
+    [clearVeilTimers]
+  );
+
+  const handleCloseSpread = useCallback(() => {
+    clearVeilTimers();
+
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReducedMotion) {
+      setActiveSpread(null);
+      restoreSavedScrollTop();
+      spreadTransitioningRef.current = false;
+      setSpreadTransitioning(false);
+      return;
+    }
+
+    spreadTransitioningRef.current = true;
+    setSpreadTransitioning(true);
+    setVeilTiming({
+      inMs: BOTTEGA_MOTION.spreadVeilInMs,
+      outMs: BOTTEGA_MOTION.spreadVeilOutMs,
+    });
+    setVeilVisible(true);
+    veilSwapTimerRef.current = window.setTimeout(() => {
+      setActiveSpread(null);
+      restoreSavedScrollTop();
+      veilEndTimerRef.current = window.setTimeout(() => {
+        setVeilVisible(false);
+      }, 30);
+      veilReleaseTimerRef.current = window.setTimeout(() => {
+        spreadTransitioningRef.current = false;
+        setSpreadTransitioning(false);
+      }, 60);
+    }, BOTTEGA_MOTION.spreadVeilInMs);
+  }, [clearVeilTimers, restoreSavedScrollTop]);
+
   const handleStepSpread = useCallback((delta: number) => {
+    setSpreadDirection(delta >= 0 ? 1 : -1);
     setActiveSpread((prev) => {
       if (!prev || prev.items.length === 0) return prev;
       return {
@@ -265,7 +391,7 @@ export function WeddingHubView({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         if (activeSpread) {
-          setActiveSpread(null);
+          handleCloseSpread();
         } else if (menuOpen) {
           setMenuOpen(false);
         } else if (filterOpen) {
@@ -287,7 +413,7 @@ export function WeddingHubView({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeSpread, filterOpen, handleStepSpread, menuOpen]);
+  }, [activeSpread, filterOpen, handleCloseSpread, handleStepSpread, menuOpen]);
 
   // Pause manual soundtrack automatically when tab is hidden
   useEffect(() => {
@@ -373,13 +499,11 @@ export function WeddingHubView({
         return;
       }
 
-      if (veilSwapTimerRef.current !== null) {
-        window.clearTimeout(veilSwapTimerRef.current);
-      }
-      if (veilEndTimerRef.current !== null) {
-        window.clearTimeout(veilEndTimerRef.current);
-      }
-
+      clearVeilTimers();
+      setVeilTiming({
+        inMs: BOTTEGA_MOTION.filterVeilInMs,
+        outMs: BOTTEGA_MOTION.filterVeilOutMs,
+      });
       setVeilVisible(true);
       veilSwapTimerRef.current = window.setTimeout(() => {
         setActiveFilter(filter);
@@ -389,7 +513,7 @@ export function WeddingHubView({
         }, 30);
       }, BOTTEGA_MOTION.filterVeilInMs);
     },
-    [activeFilter, scrollToTopImmediate]
+    [activeFilter, clearVeilTimers, scrollToTopImmediate]
   );
 
   const handleResetTop = useCallback(() => {
@@ -429,30 +553,75 @@ export function WeddingHubView({
     setFilterOpen((prev) => !prev);
   }, [activeFilter, applyFilterWithVeil, filterOpen]);
 
-  const handleLoadMoreWishes = async () => {
+  const handleLoadMoreWishes = async (): Promise<boolean> => {
     setLoadingWishes(true);
     try {
       const res = await fetch(`/api/wishes?limit=50&offset=${wishes.length}`);
       const json = await res.json();
       if (res.ok && Array.isArray(json.wishes)) {
-        setWishes((prev) => [...prev, ...(json.wishes as WishEntry[])]);
+        const nextItems = json.wishes as WishEntry[];
+        if (nextItems.length > 0) {
+          setWishes((prev) => [...prev, ...nextItems]);
+        }
         setHasMoreWishes(Boolean(json.hasMore));
+        return nextItems.length > 0;
       }
+      return false;
     } finally {
       setLoadingWishes(false);
     }
   };
 
+  const {
+    page: safeWishesPage,
+    totalPages: wishesTotalPages,
+    items: visibleWishes,
+  } = getWishPageSlice(wishes, wishesPage, hubWishesPerPage);
+  const wishesPageNumbers = getVisiblePageNumbers(
+    safeWishesPage,
+    wishesTotalPages
+  );
+
+  useEffect(() => {
+    if (wishesPage !== safeWishesPage) {
+      setWishesPage(safeWishesPage);
+    }
+  }, [safeWishesPage, wishesPage]);
+
+  const handleNextWishesPage = async () => {
+    if (safeWishesPage < wishesTotalPages) {
+      setWishesPage(safeWishesPage + 1);
+      return;
+    }
+    if (hasMoreWishes && !loadingWishes) {
+      const loaded = await handleLoadMoreWishes();
+      if (loaded) {
+        setWishesPage(safeWishesPage + 1);
+      }
+    }
+  };
+
   const hideCornerNav = menuOpen || filterOpen || Boolean(activeSpread);
   const hidePlusTrigger =
-    menuOpen || Boolean(activeSpread) || (footerVisible && !filterOpen);
+    !entryStaged ||
+    spreadTransitioning ||
+    menuOpen ||
+    Boolean(activeSpread) ||
+    (footerVisible && !filterOpen);
   const showRotatedCross = filterOpen || activeFilter !== "all";
   const showActiveFilterLabel =
-    Boolean(activeFilterLabel) && !menuOpen && !activeSpread && !footerVisible;
+    entryStaged &&
+    Boolean(activeFilterLabel) &&
+    !spreadTransitioning &&
+    !menuOpen &&
+    !activeSpread &&
+    !footerVisible;
 
-  const hudMaskClass = entryStaged ? "translate-y-0" : "translate-y-[105%]";
-  const hudControlClass =
-    "hub-grotesk text-[20px] font-semibold uppercase leading-none tracking-[0.01em] [font-variation-settings:'wght'_640,'opsz'_44] text-white mix-blend-difference transition-opacity duration-300 ease-in-out hover:opacity-75 md:text-[25px] min-[1440px]:text-[30px]";
+  const hudVisible = entryStaged && !spreadTransitioning;
+  const hudMaskClass = hudVisible ? "translate-y-0" : "translate-y-[105%]";
+  const hudControlBaseClass =
+    "hub-grotesk text-[20px] font-semibold uppercase leading-none tracking-[0.01em] [font-variation-settings:'wght'_640,'opsz'_44] text-white mix-blend-difference md:text-[25px] min-[1440px]:text-[30px]";
+  const hudControlClass = `${hudControlBaseClass} transition-opacity duration-300 ease-in-out hover:opacity-75`;
 
   return (
     <>
@@ -476,7 +645,13 @@ export function WeddingHubView({
           preloaderMounted ? "overflow-hidden" : "overflow-y-auto"
         }`}
       >
-        <main ref={contentRef} className="w-full bg-white">
+        <main
+          ref={contentRef}
+          className={`w-full bg-white transition-opacity duration-[400ms] motion-reduce:transition-none ${
+            spreadTransitioning ? "pointer-events-none opacity-0" : "opacity-100"
+          }`}
+          style={{ transitionTimingFunction: EASE_CURVE }}
+        >
           {sectionOrder.map((section, idx) => {
             if (section === "wall") {
               return (
@@ -510,9 +685,7 @@ export function WeddingHubView({
                     <ContactSheetGrid
                       items={wallItems}
                       eagerCount={idx === 0 ? 8 : 0}
-                      onSelect={(index) =>
-                        setActiveSpread({ items: wallItems, index })
-                      }
+                      onSelect={(index) => handleOpenSpread(wallItems, index)}
                     />
                   )}
                 </section>
@@ -531,9 +704,7 @@ export function WeddingHubView({
                   eagerCount={idx === 0 ? 8 : 0}
                   isPrimaryGrid={idx === 0}
                   collageActive={preloaderMounted}
-                  onSelect={(index) =>
-                    setActiveSpread({ items: galleryItems, index })
-                  }
+                  onSelect={(index) => handleOpenSpread(galleryItems, index)}
                 />
               </section>
             );
@@ -572,7 +743,7 @@ export function WeddingHubView({
               </p>
             ) : (
               <div className="grid grid-cols-1 gap-x-10 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
-                {wishes.map((item, idx) => (
+                {visibleWishes.map((item, idx) => (
                   <article
                     key={item.id}
                     className={`border-t border-black/15 pt-4 transition-[opacity,transform] duration-[750ms] motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:transition-none ${
@@ -605,17 +776,61 @@ export function WeddingHubView({
               </div>
             )}
 
-            {hasMoreWishes && (
-              <div className="mt-12">
+            {(wishesTotalPages > 1 || hasMoreWishes) && (
+              <nav
+                aria-label="Navigasi halaman ucapan"
+                className="mt-12 flex flex-wrap items-center gap-1.5"
+              >
                 <button
                   type="button"
-                  onClick={() => void handleLoadMoreWishes()}
-                  disabled={loadingWishes}
-                  className="shrink-underline text-[14px] font-semibold uppercase tracking-[0.02em] text-black disabled:opacity-35 lg:text-[16px]"
+                  aria-label="Halaman sebelumnya"
+                  disabled={safeWishesPage <= 1 || loadingWishes}
+                  onClick={() => setWishesPage(Math.max(1, safeWishesPage - 1))}
+                  className="flex h-9 w-9 items-center justify-center border border-black/20 bg-white text-black transition-colors hover:border-black hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-30"
                 >
-                  {loadingWishes ? "Loading..." : "Load More Wishes"}
+                  <ChevronLeft className="h-4 w-4" />
                 </button>
-              </div>
+
+                {wishesPageNumbers.map((entry, idx) =>
+                  entry === "ellipsis" ? (
+                    <span
+                      key={`hub-ellipsis-${idx}`}
+                      aria-hidden="true"
+                      className="px-1.5 text-[12px] font-medium text-black/40"
+                    >
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={entry}
+                      type="button"
+                      aria-current={entry === safeWishesPage ? "page" : undefined}
+                      disabled={loadingWishes}
+                      onClick={() => setWishesPage(entry)}
+                      className={`flex h-9 min-w-[36px] items-center justify-center border px-2 text-[12px] font-semibold tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                        entry === safeWishesPage
+                          ? "border-black bg-black text-white"
+                          : "border-black/20 bg-white text-black/75 hover:border-black hover:text-black"
+                      }`}
+                    >
+                      {entry}
+                    </button>
+                  )
+                )}
+
+                <button
+                  type="button"
+                  aria-label="Halaman berikutnya"
+                  disabled={
+                    loadingWishes ||
+                    (safeWishesPage >= wishesTotalPages && !hasMoreWishes)
+                  }
+                  onClick={() => void handleNextWishesPage()}
+                  className="flex h-9 w-9 items-center justify-center border border-black/20 bg-white text-black transition-colors hover:border-black hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-30"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </nav>
             )}
           </section>
 
@@ -628,16 +843,16 @@ export function WeddingHubView({
         </main>
       </div>
 
-      {/* White Veil Transition on Category Filter Change */}
+      {/* White Veil Transition on Category Filter or Photo Spread Change */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none fixed inset-0 z-[60] bg-white transition-opacity motion-reduce:transition-none ${
+        className={`pointer-events-none fixed inset-0 z-[98] bg-white transition-opacity motion-reduce:transition-none ${
           veilVisible ? "opacity-100" : "opacity-0"
         }`}
         style={{
           transitionDuration: veilVisible
-            ? `${BOTTEGA_MOTION.filterVeilInMs}ms`
-            : `${BOTTEGA_MOTION.filterVeilOutMs}ms`,
+            ? `${veilTiming.inMs}ms`
+            : `${veilTiming.outMs}ms`,
           transitionTimingFunction: EASE_CURVE,
         }}
       />
@@ -676,7 +891,7 @@ export function WeddingHubView({
             type="button"
             onClick={() => setMenuOpen(true)}
             aria-label="Buka menu navigasi"
-            className={`${hudControlClass} fixed right-0 top-0 z-30 pb-6 pl-6 pr-[15px] pt-[15px] md:pr-[30px] md:pt-[30px]`}
+            className={`${hudControlBaseClass} spin-trigger fixed right-0 top-0 z-30 pb-6 pl-6 pr-[15px] pt-[15px] md:pr-[30px] md:pt-[30px]`}
           >
             <span className="writing-vertical block overflow-hidden">
               <span
@@ -686,7 +901,7 @@ export function WeddingHubView({
                   transitionDelay: entryStaged ? "90ms" : "0ms",
                 }}
               >
-                Menu
+                <SpinText text="Menu" orientation="vertical" />
               </span>
             </span>
           </button>
@@ -701,7 +916,7 @@ export function WeddingHubView({
                 : `Nyalakan musik latar (${TRACK_LABEL})`
             }
             title={TRACK_LABEL}
-            className={`${hudControlClass} fixed bottom-0 right-0 z-30 pb-[15px] pl-6 pr-[15px] pt-6 md:pb-[30px] md:pr-[30px]`}
+            className={`${hudControlBaseClass} spin-trigger fixed bottom-0 right-0 z-30 pb-[15px] pl-6 pr-[15px] pt-6 md:pb-[30px] md:pr-[30px]`}
           >
             <span className="writing-vertical block overflow-hidden">
               <span
@@ -711,7 +926,10 @@ export function WeddingHubView({
                   transitionDelay: entryStaged ? "120ms" : "0ms",
                 }}
               >
-                {soundPlaying ? "Sound On" : "Sound Off"}
+                <SpinText
+                  text={soundPlaying ? "Sound On" : "Sound Off"}
+                  orientation="vertical"
+                />
               </span>
             </span>
           </button>
@@ -805,7 +1023,8 @@ export function WeddingHubView({
         items={activeSpread?.items ?? []}
         index={activeSpread?.index ?? 0}
         open={Boolean(activeSpread)}
-        onClose={() => setActiveSpread(null)}
+        stepDirection={spreadDirection}
+        onClose={handleCloseSpread}
         onStep={handleStepSpread}
       />
     </>

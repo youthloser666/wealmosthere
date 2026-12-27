@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Minus, Plus, Send } from "lucide-react";
+import { ChevronLeft, ChevronRight, Minus, Plus, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,11 @@ import {
   sanitizeAttendingCountInput,
   stepAttendingCount,
 } from "@/lib/rsvp-count";
+import {
+  WISHES_PER_PAGE,
+  getVisiblePageNumbers,
+  getWishPageSlice,
+} from "@/lib/wishes-pagination";
 import type { RsvpStatus, WishEntry } from "@/lib/supabase/types";
 
 interface WishesRsvpSectionProps {
@@ -33,6 +38,7 @@ export function WishesRsvpSection({
   initialWishes,
 }: WishesRsvpSectionProps) {
   const [wishes, setWishes] = useState<WishEntry[]>(initialWishes);
+  const [currentPage, setCurrentPage] = useState(1);
   const [hasMore, setHasMore] = useState(initialWishes.length >= 50);
   const [loadingMore, setLoadingMore] = useState(false);
 
@@ -85,6 +91,7 @@ export function WishesRsvpSection({
 
       if (json.wish) {
         setWishes((prev) => [json.wish as WishEntry, ...prev]);
+        setCurrentPage(1);
       }
       setMessage("");
       toast.success("Terima kasih! Ucapan dan RSVP kamu telah tersimpan.");
@@ -95,17 +102,42 @@ export function WishesRsvpSection({
     }
   };
 
-  const handleLoadMore = async () => {
+  const handleLoadMore = async (): Promise<boolean> => {
     setLoadingMore(true);
     try {
       const res = await fetch(`/api/wishes?limit=50&offset=${wishes.length}`);
       const json = await res.json();
       if (res.ok && Array.isArray(json.wishes)) {
-        setWishes((prev) => [...prev, ...(json.wishes as WishEntry[])]);
+        const nextItems = json.wishes as WishEntry[];
+        if (nextItems.length > 0) {
+          setWishes((prev) => [...prev, ...nextItems]);
+        }
         setHasMore(Boolean(json.hasMore));
+        return nextItems.length > 0;
       }
+      return false;
     } finally {
       setLoadingMore(false);
+    }
+  };
+
+  const { page: safePage, totalPages, items: visibleWishes } = getWishPageSlice(
+    wishes,
+    currentPage,
+    WISHES_PER_PAGE
+  );
+  const pageNumbers = getVisiblePageNumbers(safePage, totalPages);
+
+  const handleNextPage = async () => {
+    if (safePage < totalPages) {
+      setCurrentPage(safePage + 1);
+      return;
+    }
+    if (hasMore && !loadingMore) {
+      const loaded = await handleLoadMore();
+      if (loaded) {
+        setCurrentPage(safePage + 1);
+      }
     }
   };
 
@@ -255,7 +287,7 @@ export function WishesRsvpSection({
             Belum ada ucapan tertulis.
           </p>
         ) : (
-          wishes.map((item) => (
+          visibleWishes.map((item) => (
             <article
               key={item.id}
               className="rounded-2xl border border-[#c59b4e]/25 bg-[#10140e] p-4"
@@ -279,16 +311,58 @@ export function WishesRsvpSection({
           ))
         )}
 
-        {hasMore && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void handleLoadMore()}
-            disabled={loadingMore}
-            className="w-full"
+        {(totalPages > 1 || hasMore) && (
+          <nav
+            aria-label="Navigasi halaman ucapan"
+            className="flex flex-wrap items-center justify-center gap-1.5 pt-3"
           >
-            {loadingMore ? "Memuat..." : "Muat Ucapan Lainnya"}
-          </Button>
+            <button
+              type="button"
+              aria-label="Halaman sebelumnya"
+              disabled={safePage <= 1 || loadingMore}
+              onClick={() => setCurrentPage(Math.max(1, safePage - 1))}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#c59b4e]/35 bg-[#151a12] text-[#f0d891] transition-colors hover:border-[#c59b4e]/70 hover:bg-[#c59b4e]/15 disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+
+            {pageNumbers.map((entry, idx) =>
+              entry === "ellipsis" ? (
+                <span
+                  key={`ellipsis-${idx}`}
+                  aria-hidden="true"
+                  className="px-1 font-serif text-xs text-[#f4f1ea]/50"
+                >
+                  …
+                </span>
+              ) : (
+                <button
+                  key={entry}
+                  type="button"
+                  aria-current={entry === safePage ? "page" : undefined}
+                  disabled={loadingMore}
+                  onClick={() => setCurrentPage(entry)}
+                  className={`flex h-9 min-w-[36px] items-center justify-center rounded-xl border px-2 font-serif text-xs tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                    entry === safePage
+                      ? "border-[#c59b4e] bg-[#c59b4e] font-bold text-[#0b0e0a]"
+                      : "border-[#c59b4e]/35 bg-[#151a12] text-[#f4f1ea]/80 hover:border-[#c59b4e]/70 hover:text-[#f4f1ea]"
+                  }`}
+                >
+                  {entry}
+                </button>
+              )
+            )}
+
+            <button
+              type="button"
+              aria-label="Halaman berikutnya"
+              disabled={loadingMore || (safePage >= totalPages && !hasMore)}
+              onClick={() => void handleNextPage()}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#c59b4e]/35 bg-[#151a12] text-[#f0d891] transition-colors hover:border-[#c59b4e]/70 hover:bg-[#c59b4e]/15 disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </nav>
         )}
       </div>
     </section>

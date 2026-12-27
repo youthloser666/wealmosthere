@@ -27,14 +27,23 @@ export function formatCountdownCompact(countdown: WeddingCountdown): string {
 export const BOTTEGA_MOTION = {
   filterVeilInMs: 160,
   filterVeilOutMs: 220,
-  preloaderCounterMs: 850,
-  preloaderHoldMs: 150,
+  preloaderCounterMs: 1700,
+  preloaderHoldMs: 250,
   preloaderExitMs: 950,
+  preloaderWordmarkPullSec: 1.2,
   filterScrimOpacity: 0.85,
   filterAnimSec: 0.6,
   filterStaggerAmountSec: 0.5,
   menuFadeInSec: 0.45,
   menuFadeOutSec: 0.4,
+  gridRevealMs: 1000,
+  spreadVeilInMs: 220,
+  spreadVeilOutMs: 240,
+  spreadDetailLoaderMs: 550,
+  spreadScrimLiftSec: 0.8,
+  spreadSlideSec: 0.65,
+  spreadWheelCooldownMs: 420,
+  spreadSwipeThresholdPx: 44,
 } as const;
 
 /**

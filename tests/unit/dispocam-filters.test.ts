@@ -138,4 +138,32 @@ describe("dispocam DNG film filters", () => {
     }
     expect(values1.size).toBeGreaterThan(3);
   });
+
+  it("reduces orange/warmth bias on FILTER 2 while preserving contrast, grain, and vignette", () => {
+    const tuned = DISPOCAM_PRESETS["filter-2"];
+    const previous = {
+      ...tuned,
+      temperature: 9,
+      hslHue: [0, 0, -24, 9, 0, 0, 0, 0] as const,
+      shadowSat: 19,
+    };
+
+    expect(tuned.contrast).toBe(40);
+    expect(tuned.grain).toEqual({ amount: 32, size: 76, roughness: 75 });
+    expect(tuned.vignette).toEqual({ amount: -5, midpoint: 47, feather: 50 });
+
+    const swatches: Array<[number, number, number]> = [
+      [0.5, 0.5, 0.5],
+      [0.75, 0.62, 0.42],
+      [0.15, 0.15, 0.15],
+    ];
+
+    for (const [r, g, b] of swatches) {
+      const prevRgb = transformPixelByPreset(r, g, b, previous);
+      const nextRgb = transformPixelByPreset(r, g, b, tuned);
+      const prevBias = prevRgb[0] - prevRgb[2];
+      const nextBias = nextRgb[0] - nextRgb[2];
+      expect(nextBias).toBeLessThan(prevBias);
+    }
+  });
 });

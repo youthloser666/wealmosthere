@@ -21,7 +21,7 @@ export function BottegaPreloader({
   onStageRelease,
   onComplete,
 }: BottegaPreloaderProps) {
-  const [percent, setPercent] = useState(0);
+  const [percent, setPercent] = useState(1);
   const [backdropReady, setBackdropReady] = useState(false);
 
   const wordmarkRef = useRef<HTMLParagraphElement | null>(null);
@@ -86,7 +86,7 @@ export function BottegaPreloader({
 
     const wordmarkEl = wordmarkRef.current;
     const counterEl = counterRef.current;
-    const progressState = { value: 0 };
+    const progressState = { value: 1 };
 
     const tl = gsap.timeline({
       onComplete: () => {
@@ -94,12 +94,11 @@ export function BottegaPreloader({
         if (allTiles.length > 0) {
           gsap.set(allTiles, { clearProps: "all" });
         }
-        onStageReleaseRef.current();
         onCompleteRef.current();
       },
     });
 
-    // Boot mask-in: wordmark + 0% counter
+    // Boot mask-in: centered wordmark + 1% bottom-right counter
     if (wordmarkEl && counterEl) {
       tl.fromTo(
         [wordmarkEl, counterEl],
@@ -108,20 +107,22 @@ export function BottegaPreloader({
       );
     }
 
-    // Linear 0% -> 100% counter + brief beat
+    // Linear 1% -> 100% counter + brief beat at 100%
     tl.to(progressState, {
       value: 100,
       duration: BOTTEGA_MOTION.preloaderCounterMs / 1000,
       ease: "none",
       onUpdate: () => {
-        if (!cancelled) setPercent(Math.round(progressState.value));
+        if (!cancelled) {
+          setPercent(Math.max(1, Math.min(100, Math.round(progressState.value))));
+        }
       },
     });
     tl.to({}, { duration: BOTTEGA_MOTION.preloaderHoldMs / 1000 });
 
     // Counter exits upward out of its mask
     if (counterEl) {
-      tl.to(counterEl, { yPercent: -130, duration: 0.75, ease });
+      tl.to(counterEl, { yPercent: -130, duration: 0.9, ease });
       tl.set(counterEl, { autoAlpha: 0 });
     }
 
@@ -129,8 +130,8 @@ export function BottegaPreloader({
     if (orderedTiles.length > 0) {
       tl.to(orderedTiles, {
         top: 0,
-        duration: 1.05,
-        stagger: 0.13,
+        duration: 1.2,
+        stagger: 0.15,
         ease,
       });
 
@@ -140,7 +141,7 @@ export function BottegaPreloader({
         y: 0,
         scale: 1,
         padding: 0,
-        duration: 1.05,
+        duration: BOTTEGA_MOTION.preloaderWordmarkPullSec,
         ease,
       });
     }
@@ -150,11 +151,26 @@ export function BottegaPreloader({
         wordmarkEl,
         {
           yPercent: -105,
-          duration: 1.05,
+          duration: BOTTEGA_MOTION.preloaderWordmarkPullSec,
           ease,
         },
         orderedTiles.length > 0 ? "<" : undefined
       );
+      tl.call(
+        () => {
+          if (!cancelled) {
+            onStageReleaseRef.current();
+          }
+        },
+        undefined,
+        "<0.18"
+      );
+    } else {
+      tl.call(() => {
+        if (!cancelled) {
+          onStageReleaseRef.current();
+        }
+      });
     }
 
     return () => {
@@ -192,10 +208,10 @@ export function BottegaPreloader({
         </div>
       </div>
 
-      {/* Bottom-left live counter */}
+      {/* Bottom-right live counter clear of bottom-left "+" trigger */}
       <div
         aria-hidden="true"
-        className="hub-grotesk pointer-events-none fixed bottom-[15px] left-[15px] z-[91] overflow-hidden motion-reduce:hidden lg:bottom-[30px] lg:left-[30px]"
+        className="hub-grotesk pointer-events-none fixed bottom-[15px] right-[15px] z-[91] overflow-hidden text-right motion-reduce:hidden lg:bottom-[30px] lg:right-[30px]"
       >
         <span
           ref={counterRef}

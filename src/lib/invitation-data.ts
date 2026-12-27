@@ -81,13 +81,33 @@ export async function loadInvitationData(rawToken?: string): Promise<InitialInvi
     }
   }
 
+  const photoQuery = rawToken
+    ? guest
+      ? supabase
+          .from("dispocam_photos")
+          .select("id, uploader_name, secure_url, caption, created_at")
+          .eq("is_visible", true)
+          .eq("guest_id", guest.id)
+          .order("created_at", { ascending: false })
+          .limit(60)
+      : Promise.resolve({
+          data: [] as Array<{
+            id: string;
+            uploader_name: string;
+            secure_url: string;
+            caption: string | null;
+            created_at: string;
+          }>,
+        })
+    : supabase
+        .from("dispocam_photos")
+        .select("id, uploader_name, secure_url, caption, created_at")
+        .eq("is_visible", true)
+        .order("created_at", { ascending: false })
+        .limit(60);
+
   const [{ data: photoRows }, { data: wishRows }] = await Promise.all([
-    supabase
-      .from("dispocam_photos")
-      .select("id, uploader_name, secure_url, caption, created_at")
-      .eq("is_visible", true)
-      .order("created_at", { ascending: false })
-      .limit(60),
+    photoQuery,
     supabase
       .from("guest_wishes")
       .select("id, author_name, message, rsvp_status, attending_count, created_at")

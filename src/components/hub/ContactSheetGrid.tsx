@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { BOTTEGA_MOTION } from "@/lib/wedding-hub";
 
 export interface ContactSheetItem {
   id: string;
@@ -27,7 +28,17 @@ export function ContactSheetGrid({
   onSelect,
 }: ContactSheetGridProps) {
   const buttonRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
+  const backdropTimersRef = useRef<Map<number, number>>(new Map());
   const [revealed, setRevealed] = useState<Set<number>>(() => new Set());
+  const [backdropDone, setBackdropDone] = useState<Set<number>>(() => new Set());
+
+  useEffect(() => {
+    const timers = backdropTimersRef.current;
+    return () => {
+      timers.forEach((timerId) => window.clearTimeout(timerId));
+      timers.clear();
+    };
+  }, []);
 
   useEffect(() => {
     if (items.length <= eagerCount) return;
@@ -39,6 +50,13 @@ export function ContactSheetGrid({
 
     if (prefersReducedMotion || typeof IntersectionObserver === "undefined") {
       setRevealed((prev) => {
+        const next = new Set(prev);
+        for (let i = eagerCount; i < items.length; i += 1) {
+          next.add(i);
+        }
+        return next;
+      });
+      setBackdropDone((prev) => {
         const next = new Set(prev);
         for (let i = eagerCount; i < items.length; i += 1) {
           next.add(i);
@@ -66,9 +84,23 @@ export function ContactSheetGrid({
             for (const idx of newlyVisible) next.add(idx);
             return next;
           });
+          for (const idx of newlyVisible) {
+            if (!backdropTimersRef.current.has(idx)) {
+              const timerId = window.setTimeout(() => {
+                backdropTimersRef.current.delete(idx);
+                setBackdropDone((prev) => {
+                  if (prev.has(idx)) return prev;
+                  const next = new Set(prev);
+                  next.add(idx);
+                  return next;
+                });
+              }, BOTTEGA_MOTION.gridRevealMs + 50);
+              backdropTimersRef.current.set(idx, timerId);
+            }
+          }
         }
       },
-      { rootMargin: "80px 0px", threshold: 0.01 }
+      { rootMargin: "20px 0px", threshold: 0.01 }
     );
 
     buttonRefs.current.forEach((el, idx) => {
@@ -86,6 +118,7 @@ export function ContactSheetGrid({
         const isInitialTile = idx < eagerCount;
         const isRevealed = isInitialTile ? true : revealed.has(idx);
         const holdOffscreenReveal = !isInitialTile && !(isPrimaryGrid && collageActive);
+        const showBlurBackdrop = holdOffscreenReveal && !backdropDone.has(idx);
 
         return (
           <div
@@ -105,29 +138,40 @@ export function ContactSheetGrid({
               type="button"
               onClick={() => onSelect(idx)}
               aria-label={`Lihat ${item.title}`}
-              className={`group relative block h-full w-full overflow-hidden rounded-none border-0 bg-[#f2f2f2] p-0 text-left focus:z-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-black motion-reduce:opacity-100 motion-reduce:blur-0 motion-reduce:transition-none ${
-                holdOffscreenReveal
-                  ? isRevealed
-                    ? "opacity-100 lg:blur-0"
-                    : "opacity-0 lg:blur-[8px]"
-                  : "opacity-100"
-              }`}
-              style={
-                holdOffscreenReveal
-                  ? {
-                      transitionProperty: "opacity, filter",
-                      transitionDuration: "900ms",
-                      transitionTimingFunction: "cubic-bezier(0.24, 1, 0.52, 1)",
-                    }
-                  : undefined
-              }
+              className="group relative block h-full w-full overflow-hidden rounded-none border-0 bg-[#f2f2f2] p-0 text-left focus:z-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-black"
             >
+              {showBlurBackdrop && (
+                <img
+                  src={item.src}
+                  alt=""
+                  aria-hidden="true"
+                  loading="lazy"
+                  decoding="async"
+                  className="pointer-events-none absolute inset-0 hidden h-full w-full scale-[1.3] object-cover object-center blur-[20px] lg:block"
+                />
+              )}
               <img
                 src={item.src}
                 alt={item.alt}
                 loading={isInitialTile ? "eager" : "lazy"}
                 decoding="async"
-                className="contact-sheet-zoom block h-full w-[calc(100%+1px)] max-w-none object-cover object-center lg:group-hover:scale-[1.025]"
+                className={`contact-sheet-zoom relative block h-full w-[calc(100%+1px)] max-w-none object-cover object-center lg:group-hover:scale-[1.025] motion-reduce:opacity-100 motion-reduce:transition-none ${
+                  holdOffscreenReveal
+                    ? isRevealed
+                      ? "opacity-100"
+                      : "opacity-100 lg:opacity-0"
+                    : "opacity-100"
+                }`}
+                style={
+                  holdOffscreenReveal
+                    ? {
+                        transitionProperty: "opacity, transform",
+                        transitionDuration: `${BOTTEGA_MOTION.gridRevealMs}ms, 1300ms`,
+                        transitionTimingFunction:
+                          "ease-out, cubic-bezier(0.24, 1, 0.52, 1)",
+                      }
+                    : undefined
+                }
               />
 
               {/* Desktop-only quiet hover caption scrim; mobile stays pure contact-sheet tiles */}
@@ -139,19 +183,19 @@ export function ContactSheetGrid({
                   transitionTimingFunction: "cubic-bezier(0.24, 1, 0.52, 1)",
                 }}
               >
-                <span className="text-[13px] font-semibold uppercase leading-none tracking-[0.02em] text-white">
-                  {item.title}
-                </span>
-                <span className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="text-[13px] font-semibold uppercase leading-none tracking-[0.02em] text-white">
+                    {item.title}
+                  </span>
                   <span className="text-[10px] font-medium uppercase leading-none tracking-[0.02em] text-white/90">
                     {item.tag}
                   </span>
-                  {item.subtitle && (
-                    <span className="hub-serif text-[12.5px] leading-none tracking-[0.02em] text-white">
-                      {item.subtitle}
-                    </span>
-                  )}
                 </span>
+                {item.subtitle && (
+                  <span className="hub-serif mt-1.5 block break-words text-[12.5px] leading-snug tracking-[0.01em] text-white/95">
+                    {item.subtitle}
+                  </span>
+                )}
               </div>
             </button>
           </div>

@@ -170,14 +170,136 @@ body {
   animation: bottegaSpreadFade 0.6s var(--bottega-ease) both;
 }
 
+@keyframes bottegaSlideNext {
+  from {
+    opacity: 0.2;
+    transform: translate3d(48px, 0, 0) scale(1.01);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes bottegaSlidePrev {
+  from {
+    opacity: 0.2;
+    transform: translate3d(-48px, 0, 0) scale(1.01);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.bottega-slide-next {
+  animation: bottegaSlideNext 0.65s var(--bottega-ease) both;
+  will-change: transform, opacity;
+}
+
+.bottega-slide-prev {
+  animation: bottegaSlidePrev 0.65s var(--bottega-ease) both;
+  will-change: transform, opacity;
+}
+
+/* Scoped SpinText kinetic rail controls for "/" only */
+.spin-text-slots {
+  display: inline-flex;
+  align-items: center;
+}
+
+.spin-char {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+}
+
+.spin-char-front,
+.spin-char-back {
+  display: block;
+  transition: transform 0.42s var(--bottega-ease);
+  transition-delay: calc(var(--spin-i, 0) * 24ms);
+  will-change: transform;
+}
+
+.spin-char-back {
+  position: absolute;
+  inset: 0;
+}
+
+.spin-text-vertical .spin-char-back {
+  transform: translateX(108%);
+}
+
+.spin-text-horizontal .spin-char-back {
+  transform: translateY(108%);
+}
+
+@media (hover: hover) {
+  .spin-trigger:hover .spin-text-vertical .spin-char-front {
+    transform: translateX(-108%);
+  }
+
+  .spin-trigger:hover .spin-text-vertical .spin-char-back {
+    transform: translateX(0);
+  }
+
+  .spin-trigger:hover .spin-text-horizontal .spin-char-front {
+    transform: translateY(-108%);
+  }
+
+  .spin-trigger:hover .spin-text-horizontal .spin-char-back {
+    transform: translateY(0);
+  }
+}
+
+@keyframes spinTextFlipVertical {
+  from {
+    transform: translateX(108%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes spinTextFlipHorizontal {
+  from {
+    transform: translateY(108%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.spin-char-flip-vertical {
+  animation: spinTextFlipVertical 0.42s var(--bottega-ease) both;
+  animation-delay: calc(var(--spin-i, 0) * 24ms);
+}
+
+.spin-char-flip-horizontal {
+  animation: spinTextFlipHorizontal 0.42s var(--bottega-ease) both;
+  animation-delay: calc(var(--spin-i, 0) * 24ms);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .contact-sheet-zoom,
   .shrink-underline,
-  .shrink-underline::after {
+  .shrink-underline::after,
+  .spin-char-front,
+  .spin-char-back {
     transition: none;
+    transform: none !important;
   }
 
-  .bottega-spread-fade {
+  .bottega-spread-fade,
+  .bottega-slide-next,
+  .bottega-slide-prev,
+  .spin-char-flip-vertical,
+  .spin-char-flip-horizontal {
     animation: none;
+  }
+
+  .spin-char-back {
+    display: none;
   }
 }

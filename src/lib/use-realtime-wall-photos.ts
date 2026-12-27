@@ -4,13 +4,24 @@ import { useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import type { DispocamPhotoRow, WallPhoto } from "@/lib/supabase/types";
 
+export function shouldIncludeRealtimePhoto(
+  row: Pick<DispocamPhotoRow, "guest_id" | "is_visible">,
+  filterGuestId?: string | null
+): boolean {
+  if (!row.is_visible) return false;
+  if (filterGuestId === undefined) return true;
+  if (filterGuestId === null) return false;
+  return row.guest_id === filterGuestId;
+}
+
 /**
  * Maintains a realtime-synchronized list of visible guest Dispocam photos
  * via Supabase postgres_changes and host moderation broadcast events.
  */
 export function useRealtimeWallPhotos(
   initialPhotos: WallPhoto[],
-  injectedPhoto?: WallPhoto | null
+  injectedPhoto?: WallPhoto | null,
+  filterGuestId?: string | null
 ): WallPhoto[] {
   const [photos, setPhotos] = useState<WallPhoto[]>(initialPhotos);
 
@@ -24,11 +35,16 @@ export function useRealtimeWallPhotos(
   }, [injectedPhoto]);
 
   useEffect(() => {
+    if (filterGuestId === null) return;
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
 
+    const channelName = filterGuestId
+      ? `wall-of-fame-${filterGuestId}`
+      : "wall-of-fame";
+
     const channel = supabase
-      .channel("wall-of-fame")
+      .channel(channelName)
       .on(
         "postgres_changes",
         {
@@ -38,7 +54,7 @@ export function useRealtimeWallPhotos(
         },
         (payload) => {
           const row = payload.new as DispocamPhotoRow;
-          if (!row.is_visible) return;
+          if (!shouldIncludeRealtimePhoto(row, filterGuestId)) return;
           const nextItem: WallPhoto = {
             id: row.id,
             uploaderName: row.uploader_name,
@@ -64,7 +80,7 @@ export function useRealtimeWallPhotos(
           const row = payload.new as DispocamPhotoRow;
           if (!row.is_visible) {
             setPhotos((prev) => prev.filter((item) => item.id !== row.id));
-          } else {
+          } else if (shouldIncludeRealtimePhoto(row, filterGuestId)) {
             const restored: WallPhoto = {
               id: row.id,
               uploaderName: row.uploader_name,
@@ -106,7 +122,7 @@ export function useRealtimeWallPhotos(
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, []);
+  }, [filterGuestId]);
 
   return photos;
 }

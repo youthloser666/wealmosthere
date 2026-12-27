@@ -209,6 +209,7 @@ export function InvitationView({
             <WallOfFameSection
               initialPhotos={initialPhotos}
               injectedPhoto={latestPhoto}
+              guestId={guest?.id ?? null}
             />
           </RevealSection>
 

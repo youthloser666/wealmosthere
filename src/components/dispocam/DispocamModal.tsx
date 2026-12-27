@@ -27,7 +27,13 @@ import {
   shouldMirrorLivePreview,
   type CompressedWebpResult,
 } from "@/lib/webp-compress";
+import {
+  resolvePostUploadCameraState,
+  type PostUploadCameraState,
+} from "@/lib/dispocam-session";
 import type { WallPhoto } from "@/lib/supabase/types";
+
+export { resolvePostUploadCameraState, type PostUploadCameraState };
 
 interface DispocamModalProps {
   token: string | null;
@@ -295,12 +301,28 @@ export function DispocamModal({
         onUploaded(commitJson.photo);
       }
 
-      toast.success("Foto Dispocam berhasil diunggah ke Wall of Fame!");
+      const nextState = resolvePostUploadCameraState(
+        commitJson.quota.used,
+        commitJson.quota.limit
+      );
       setConfirmOpen(false);
       setCaption("");
       handleRetake();
-      setSelectedFilter("none");
-      setOpen(false);
+
+      if (nextState.shouldStayOpen) {
+        toast.success(
+          `Foto berhasil diunggah! Sisa kuota: ${nextState.remaining}/${commitJson.quota.limit}. Kamera siap memotret lagi.`
+        );
+      } else {
+        stopCamera();
+        if (nextState.shouldResetFilter) {
+          setSelectedFilter("none");
+        }
+        setOpen(false);
+        toast.success(
+          `Foto terakhir berhasil diunggah! Kuota Dispocam kamu (${commitJson.quota.limit}/${commitJson.quota.limit}) sudah habis.`
+        );
+      }
     } catch (err) {
       toast.error(
         err instanceof Error
@@ -371,8 +393,8 @@ export function DispocamModal({
             <DialogTitle className="font-serif text-lg">
               Dispocam — Sisa Kuota {remaining}/{quotaLimit}
             </DialogTitle>
-            <DialogDescription>
-              Foto dikompres otomatis ke format WebP sebelum diunggah.
+            <DialogDescription className="sr-only">
+              Kamera Dispocam
             </DialogDescription>
           </DialogHeader>
 

@@ -99,14 +99,25 @@ describe("wedding hub pure helpers", () => {
     expect(ease(0.75)).toBeGreaterThan(ease(0.5));
   });
 
-  it("omits idle auto-scroll keys and defines Bottega53 filter/menu timings", () => {
+  it("omits idle auto-scroll keys and defines Bottega53 filter/menu/photo motion timings", () => {
     expect("idleAutoScrollDelayMs" in BOTTEGA_MOTION).toBe(false);
     expect("desktopCrawlPxPerSec" in BOTTEGA_MOTION).toBe(false);
     expect("mobileCrawlPxPerSec" in BOTTEGA_MOTION).toBe(false);
+    expect(BOTTEGA_MOTION.preloaderCounterMs).toBe(1700);
+    expect(BOTTEGA_MOTION.preloaderHoldMs).toBe(250);
+    expect(BOTTEGA_MOTION.preloaderWordmarkPullSec).toBe(1.2);
     expect(BOTTEGA_MOTION.filterScrimOpacity).toBe(0.85);
     expect(BOTTEGA_MOTION.filterAnimSec).toBe(0.6);
     expect(BOTTEGA_MOTION.filterStaggerAmountSec).toBe(0.5);
     expect(BOTTEGA_MOTION.menuFadeInSec).toBe(0.45);
     expect(BOTTEGA_MOTION.menuFadeOutSec).toBe(0.4);
+    expect(BOTTEGA_MOTION.gridRevealMs).toBe(1000);
+    expect(BOTTEGA_MOTION.spreadVeilInMs).toBe(220);
+    expect(BOTTEGA_MOTION.spreadVeilOutMs).toBe(240);
+    expect(BOTTEGA_MOTION.spreadDetailLoaderMs).toBe(550);
+    expect(BOTTEGA_MOTION.spreadScrimLiftSec).toBe(0.8);
+    expect(BOTTEGA_MOTION.spreadSlideSec).toBe(0.65);
+    expect(BOTTEGA_MOTION.spreadWheelCooldownMs).toBe(420);
+    expect(BOTTEGA_MOTION.spreadSwipeThresholdPx).toBe(44);
   });
 });
