@@ -1,12 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Check,
   Copy,
+  Globe,
   MessageCircle,
+  Monitor,
   Pencil,
   Search,
+  Send,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -21,9 +24,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { WaBlastQueueDialog } from "@/components/admin/WaBlastQueueDialog";
 import {
   buildPersonalInviteUrl,
-  buildWhatsAppShareUrl,
+  buildWhatsAppTargetUrl,
+  openWhatsAppTarget,
+  readSavedWhatsAppTarget,
+  saveWhatsAppTarget,
+  type WhatsAppDeliveryTarget,
 } from "@/lib/whatsapp-share";
 import type { AdminGuest } from "@/lib/supabase/types";
 
@@ -47,6 +55,18 @@ export function GuestManagerTab({
   const [waFilter, setWaFilter] = useState<string>("all");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<AdminGuest | null>(null);
+  const [deliveryTarget, setDeliveryTarget] =
+    useState<WhatsAppDeliveryTarget>("desktop");
+  const [blastOpen, setBlastOpen] = useState(false);
+
+  useEffect(() => {
+    setDeliveryTarget(readSavedWhatsAppTarget());
+  }, []);
+
+  const handleDeliveryTargetChange = (next: WhatsAppDeliveryTarget) => {
+    setDeliveryTarget(next);
+    saveWhatsAppTarget(next);
+  };
 
   const effectiveBaseUrl =
     inviteBaseUrl ||
@@ -67,6 +87,11 @@ export function GuestManagerTab({
     });
   }, [guests, search, rsvpFilter, waFilter]);
 
+  const unsentFilteredCount = useMemo(
+    () => filteredGuests.filter((g) => g.waStatus !== "sent").length,
+    [filteredGuests]
+  );
+
   const handleCopyLink = async (guest: AdminGuest) => {
     const url = buildPersonalInviteUrl(effectiveBaseUrl, guest.inviteToken);
     try {
@@ -79,12 +104,13 @@ export function GuestManagerTab({
 
   const handleShareWhatsApp = (guest: AdminGuest) => {
     const url = buildPersonalInviteUrl(effectiveBaseUrl, guest.inviteToken);
-    const waUrl = buildWhatsAppShareUrl(
+    const targetUrl = buildWhatsAppTargetUrl(
       guest.phoneNormalized,
       guest.displayName,
-      url
+      url,
+      deliveryTarget
     );
-    window.open(waUrl, "_blank", "noopener,noreferrer");
+    openWhatsAppTarget(targetUrl, deliveryTarget);
   };
 
   const handleToggleWaSent = async (guest: AdminGuest) => {
@@ -190,6 +216,44 @@ export function GuestManagerTab({
             {label}
           </button>
         ))}
+      </div>
+
+      {/* Blast WA Queue Bar & Delivery Target Toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#c59b4e]/25 bg-[#10140e] p-2.5">
+        <div className="flex rounded-lg border border-[#c59b4e]/25 bg-[#070807] p-0.5 text-[11px]">
+          <button
+            type="button"
+            onClick={() => handleDeliveryTargetChange("desktop")}
+            className={`flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-colors ${
+              deliveryTarget === "desktop"
+                ? "bg-[#c59b4e] text-[#070807]"
+                : "text-[#f4f1ea]/65 hover:text-[#f4f1ea]"
+            }`}
+          >
+            <Monitor className="h-3 w-3" /> WA Desktop
+          </button>
+          <button
+            type="button"
+            onClick={() => handleDeliveryTargetChange("web")}
+            className={`flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-colors ${
+              deliveryTarget === "web"
+                ? "bg-[#c59b4e] text-[#070807]"
+                : "text-[#f4f1ea]/65 hover:text-[#f4f1ea]"
+            }`}
+          >
+            <Globe className="h-3 w-3" /> WA Web (1 Tab)
+          </button>
+        </div>
+
+        <Button
+          type="button"
+          size="sm"
+          variant="gold"
+          onClick={() => setBlastOpen(true)}
+          className="h-8 px-3 text-[11px]"
+        >
+          <Send className="h-3 w-3" /> Mode Blast WA ({unsentFilteredCount} belum)
+        </Button>
       </div>
 
       {filteredGuests.length === 0 ? (
@@ -351,6 +415,16 @@ export function GuestManagerTab({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <WaBlastQueueDialog
+        open={blastOpen}
+        onOpenChange={setBlastOpen}
+        guests={guests}
+        seedGuests={filteredGuests}
+        inviteBaseUrl={effectiveBaseUrl}
+        deliveryTarget={deliveryTarget}
+        onDeliveryTargetChange={handleDeliveryTargetChange}
+        onGuestUpdated={onGuestUpdated}
+      />
     </div>
   );
 }
